@@ -12,7 +12,7 @@ Purpose: the workflow kit every project runs on. `/new-idea` judges and scaffold
 ## Where we are
 ### Now
 - v2 shipped 2026-11-30 (autopilot, routed agents, scaffold, resume hook, ok-eval, symlink install, profile).
-- Verified 2026-11-30: `model: fable` in agent frontmatter runs on claude-fable-5-2 (slow: ~13 min for one line).
+- 2026-11-30: exec-chef moved from fable to opus/high (owner has no Fable credits). Frontmatter `model:` is honored (verified with fable).
 - v3 2026-11-30: zero-question /new-idea, playbooks per project type, NEEDS-YOU.md parking instead of blocking, relay.sh unattended continuation, retro + skill promotion.
 ### Queue (FIFO)
 1. Run BET.md's read on the next real project (first /new-idea after 2026-11-30).

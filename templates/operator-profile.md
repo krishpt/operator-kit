@@ -8,6 +8,7 @@ Every operator-kit skill reads this file first. Edit it, not the skills, for any
 - Role of the owner: overseer. Claude is the lead developer and decides everything not on the hard-stop list.
 
 ## Constraints
+- Models available: haiku, sonnet, opus. Fable: not available (edit if you have it); the top tier is opus at high effort.
 - No paid API keys or new recurring costs without asking first. Use `claude -p` and free tiers.
 - Never record a constraint as fact unless the owner stated it; label guesses `ASSUMPTION`.
 

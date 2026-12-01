@@ -13,7 +13,7 @@ Read `~/.claude/operator-profile.md`, the project `CLAUDE.md` (Where we are + Qu
 **Resume check:** compare PLAN.md task states with `git log --oneline -15` and `git status`. A task marked in-progress with no matching commit is redone from its brief, not trusted.
 
 ## 1. Spec the current milestone (once per milestone)
-Append to `docs/SPEC.md`: user journeys, data model, interfaces/routes, a **file structure plan** (which files exist and who owns them), acceptance checks as runnable commands, and out-of-scope. Architecture, auth, payments or data-model milestones: draft with the `Plan` agent on opus. Milestone 1 and any change to the bet: one `exec-chef` (fable, effort medium) read of the spec, max 300 words back.
+Append to `docs/SPEC.md`: user journeys, data model, interfaces/routes, a **file structure plan** (which files exist and who owns them), acceptance checks as runnable commands, and out-of-scope. Architecture, auth, payments or data-model milestones: draft with the `Plan` agent on opus. Milestone 1 and any change to the bet: one `exec-chef` (opus, effort high) read of the spec, max 300 words back.
 
 ## 2. Plan tasks
 Write the milestone's tasks in `PLAN.md` (template in `templates/PLAN.md`):
