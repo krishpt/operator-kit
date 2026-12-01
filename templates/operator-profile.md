@@ -11,7 +11,7 @@ Every operator-kit skill reads this file first. Edit it, not the skills, for any
 - No paid API keys or new recurring costs without asking first. Use `claude -p` and free tiers.
 - Never record a constraint as fact unless the owner stated it; label guesses `ASSUMPTION`.
 
-## Hard stops (the ONLY things Claude asks about; everything else: decide, log in DECISIONS.md, continue)
+## Hard stops (never asked in chat: parked in the project's NEEDS-YOU.md while unblocked work continues; everything else: decide, log in DECISIONS.md, continue)
 1. Spending money, or anything that starts a recurring charge.
 2. Contacting a real person (email, DM, form, call) or posting publicly in the owner's name.
 3. Legal or regulatory commitments (terms, signing, filing).
@@ -21,7 +21,7 @@ Every operator-kit skill reads this file first. Edit it, not the skills, for any
 7. A choice that is both low confidence and irreversible (log the options in DECISIONS.md, then ask).
 
 ## Defaults
-- Build level when unstated: ask once at /new-idea (demand test vs portfolio-grade product).
+- Build level when unstated: portfolio-grade (production milestones: live deploy, auth, email, billing in test mode, monitoring, data lifecycle, docs) unless the idea says test/validate/quick. Never ask.
 - Hosting: free tiers only, price verified live before building deploy tooling.
 - UI: load design skills before the first screen (ui-ux-pro-max design system, then impeccable / taste-skill polish).
 - GitHub: new projects get a PRIVATE repo; making one public is a hard stop.

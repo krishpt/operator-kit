@@ -1,6 +1,6 @@
 ---
 name: autopilot
-description: Execute a project's roadmap end to end with minimal oversight - spec each milestone, split it into tasks with file boundaries and done-checks, run independent tasks in parallel subagent waves (model-routed), review every task with fresh eyes, gate each milestone (tests, real-browser check, security and product review), commit, push, and resume from files after any interruption. Use after /new-idea, when the owner says "build it", "keep going", "do it all", "continue the project", or runs /autopilot (also as `/loop /autopilot` for long runs).
+description: Execute a project's roadmap end to end with minimal oversight - spec each milestone, split it into tasks with file boundaries and done-checks, run independent tasks in parallel subagent waves (model-routed), review every task with fresh eyes, gate each milestone (tests, real-browser check, security and product review), commit, push, and resume from files after any interruption. Never asks questions: hard stops are parked in NEEDS-YOU.md while unblocked work continues. Use after /new-idea, when the owner says "build it", "keep going", "do it all", "continue the project", or runs /autopilot; the relay runs it unattended between sessions.
 ---
 
 # Autopilot: roadmap -> shipped milestones
@@ -8,7 +8,8 @@ description: Execute a project's roadmap end to end with minimal oversight - spe
 The lead session (you) is the orchestrator and integrator. Builders write feature code; you plan, brief, merge, verify and decide. State lives in files, never only in chat, so any new session can resume.
 
 ## 0. Load (every run)
-Read `~/.claude/operator-profile.md`, the project `CLAUDE.md` (Where we are + Queue), `BET.md`, `docs/ROADMAP.md`, `PLAN.md`, `DECISIONS.md`. Invoke `model-router` before the first spawn and `operator-loop` if BET.md is not filled.
+Read `~/.claude/operator-profile.md`, the project `CLAUDE.md` (Where we are + Queue), `BET.md`, `docs/ROADMAP.md`, `PLAN.md`, `DECISIONS.md`, `NEEDS-YOU.md` (apply any answers the owner wrote, then check those items off), and the matching sections of `~/.claude/skills/new-idea/playbooks.md` (stack, skills, verification for this project type). Invoke `model-router` before the first spawn and `operator-loop` if BET.md is not filled.
+**Lock (interactive runs only; the relay manages its own):** if `.operator/lock` says `relay <pid>`, run `bash ~/.claude/operator-kit/bin/relay.sh yield .` to take over. Then `mkdir -p .operator && echo interactive > .operator/lock`, `touch` it after every task, and `rm` it when this run stops, so the relay never runs beside you.
 **Resume check:** compare PLAN.md task states with `git log --oneline -15` and `git status`. A task marked in-progress with no matching commit is redone from its brief, not trusted.
 
 ## 1. Spec the current milestone (once per milestone)
@@ -21,7 +22,7 @@ Tasks are small (one builder, under ~300 lines of diff), vertical where possible
 
 ## 3. Build in waves
 - A wave = every unchecked task whose Depends are done and whose Touches do not overlap. Spawn the whole wave in ONE message.
-- Each builder gets a brief, not the chat: goal, Touches, Check, the SPEC excerpt it needs, project rules, "do not touch other files". Use the `builder` agent (sonnet). UI tasks say: load ui-ux-pro-max / impeccable first.
+- Each builder gets a brief, not the chat: goal, Touches, Check, the SPEC excerpt it needs, project rules, "do not touch other files". Use the `builder` agent (sonnet). UI tasks say: load ui-ux-pro-max / impeccable first. Name the playbook skills the task needs in its brief.
 - 2+ builders touching code in one wave: pass `isolation: "worktree"` and tell each builder "commit your work on the worktree branch"; then merge each returned branch yourself and rerun its Check on the merged tree. A single builder works in the main tree and does not commit.
 - Mark tasks `[~]` when spawned, `[x]` when its Check passes after merge.
 
@@ -35,13 +36,17 @@ Spawn `reviewer` (sonnet) with only the diff and the standard (SPEC excerpt + Ch
 4. UI: impeccable/taste-skill polish + detect pass.
 5. Before real users see anything: one `exec-chef` role-play review of the rendered artifact (target user, skeptic, regulator), legal questions in scope.
 6. Commit (conventional message), push, `git tag m<N>`. Update Where we are, `graphify update .`, ROI line if the metric moved, one LEARNINGS row.
-7. Milestone report: 10 lines in chat (what works, how to see it, what was decided, what is next) and a push notification if that tool is available. Then continue to the next milestone unless the owner asked to review each one.
+7. Milestone report: append 10 lines to `docs/MILESTONES.md` (what works, how to see it, what was decided, what is next) and send a push notification if that tool is available. Then go straight to the next milestone unless the owner asked to review each one.
 
-## Decide, don't ask
-Every non-trivial choice gets a DECISIONS.md line: `date | decision | options considered | why | confidence | reversible?`. Ask the owner only for a hard stop listed in the profile (the single source of the ask rules). Otherwise pick, log, continue.
+## Decide, don't ask; park, don't block
+Every non-trivial choice gets a DECISIONS.md line: `date | decision | options considered | why | confidence | reversible?`. Never ask in chat and wait. A hard stop from the profile (the single source of the ask rules) becomes a NEEDS-YOU.md item: what, why it is a hard stop, your recommendation, what it blocks. Prepare everything up to the hard-stop action itself (drafts, config, test-mode setup), mark the dependent tasks `[!]` in PLAN.md, and keep building everything else. Send a push notification if that tool is available.
+**Missing capability mid-build** (a library, an API, a skill): follow new-idea step 3 (installed first, then `npx -y skills find`, vet, pin) and log it; do not stop.
 
 ## Stop only when
-A hard stop, the BET kill line fires, a blocker survives 3 genuinely different routes (report tried X/Y/Z and the next lever), the roadmap is done, or plan usage is nearly out. Before stopping for usage: write a handoff in Where we are (current task, next command, open risks) so `/autopilot` resumes cold.
+1. The BET kill line fires: write the read in BET.md, tell the owner, write `.operator/DONE` (unattended runs cannot write `.operator/`: make the last line of the reply exactly `ROADMAP DONE`).
+2. Every remaining task is `[!]` (blocked on NEEDS-YOU.md) or a blocker survived 3 genuinely different routes (logged as tried X/Y/Z + next lever in NEEDS-YOU.md).
+3. Plan usage is nearly out: write a handoff in Where we are (current task, next command, open risks); the relay resumes it.
+4. The roadmap is done: run the **retro** (re-score IDEA.md; LEARNINGS rows; stage any project skill that would help other projects in `.operator/promote/<name>/` (generalized, no project data) with a NEEDS-YOU.md item, because the kit repo is public and only an interactive session may commit to it; final README with how to run, screenshots and architecture diagram via `archify`), then write `.operator/DONE` (unattended runs: make the last line of the reply exactly `ROADMAP DONE`) so the relay switches itself off.
 
-## Long runs
-Within a session: `/loop /autopilot` (self-paced). Across days unattended: a LaunchAgent running `claude -p "/autopilot"` from the project dir (verified pattern on macOS; cron untested), set up only after the owner approves it. Never with `--dangerously-skip-permissions`: pass an explicit `--allowedTools` list (edit, test, local git commit) that leaves out push, deploy, network sends and deletes, so hard-stop actions are impossible rather than promised.
+## Long runs (the relay)
+Within a session, keep going milestone after milestone; do not stop to report. Between sessions, `bin/relay.sh start <project dir>` (started by /new-idea) runs `claude -p "/autopilot"` every 2 hours through a LaunchAgent, skips while `.operator/lock` is fresh, and switches itself off on `.operator/DONE` or `.operator/STOP`. Unattended runs only get the tools in `~/.claude/operator-relay/<label>/tools.txt` (edit, test, commit, plain push; no deploys, sends or deletes; force-push and edits to `.claude/`/`.operator/` denied; project settings not loaded) and never `--dangerously-skip-permissions`. It is a guardrail, not a sandbox. Anything outside that list becomes a NEEDS-YOU.md item. Logs: `.operator/runs/`.

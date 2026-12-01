@@ -12,3 +12,4 @@ __pycache__/
 *.log
 graphify-out/
 .claude/settings.local.json
+.operator/

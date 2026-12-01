@@ -1,0 +1,41 @@
+# Tools an unattended /autopilot run may use (one per line; edit per project). Anything not listed is denied,
+# so hard-stop actions (sending, spending, deploying, deleting) cannot happen while the owner is away.
+# This is a guardrail, not a sandbox: node/python/npm scripts can still run code the agent wrote.
+# Lives outside the project (~/.claude/operator-relay/<label>/tools.txt) so a run cannot widen it.
+# Allow rules in your user ~/.claude/settings.json still apply; project settings are not loaded.
+Read
+Edit
+Write
+Glob
+Grep
+Agent
+Skill
+TodoWrite
+Bash(git status:*)
+Bash(git diff:*)
+Bash(git log:*)
+Bash(git add:*)
+Bash(git commit:*)
+Bash(git merge:*)
+Bash(git worktree:*)
+Bash(git tag:*)
+Bash(git push)
+Bash(git push origin HEAD)
+Bash(git push origin --tags)
+Bash(ls:*)
+Bash(mkdir:*)
+Bash(cat:*)
+Bash(npm install:*)
+Bash(npm ci:*)
+Bash(npm run:*)
+Bash(npm test:*)
+Bash(npx vitest:*)
+Bash(npx playwright:*)
+Bash(npx next build:*)
+Bash(npx tsc:*)
+Bash(node:*)
+Bash(python3:*)
+Bash(uv:*)
+Bash(pytest:*)
+Bash(graphify:*)
+Bash(ok-eval:*)

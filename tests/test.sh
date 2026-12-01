@@ -53,4 +53,52 @@ res=$(OK_EVAL_FAKE=1 python3 "$kit/bin/ok-eval" --prompt g.md --cases c.jsonl --
 python3 -c "import json,sys; r=json.loads(sys.argv[1]); assert r['runs']==6 and r['mean']==0.667 and r['pass_rate']==0.0, r" "$res" || fail "ok-eval read wrong: $res"
 printf '{"input":"no id"}\n' > bad.jsonl
 OK_EVAL_FAKE=1 python3 "$kit/bin/ok-eval" --prompt g.md --cases bad.jsonl --rubric r.md 2>/dev/null && fail "ok-eval accepted case without id"
+# relay: plist written + valid, tick runs claude with the allowlist, honors lock/STOP/DONE, never steals a lock
+export OK_LAUNCH_DIR="$t/la" OK_RELAY_CONF="$t/rc" OK_NO_NOTIFY=1 OK_RELAY_HEARTBEAT=1
+mkdir -p "$t/bin"; cat > "$t/bin/claude" <<STUB
+#!/bin/bash
+echo "\$@" > "$t/claude-args"
+[ -f "$t/stub-sleep" ] && sleep 2
+[ -f "$t/stub-done" ] && printf 'all milestones shipped\nROADMAP DONE\n\n'
+[ -f "$t/stub-notdone" ] && echo "M2 next, not ROADMAP DONE"
+exit 0
+STUB
+chmod +x "$t/bin/claude"; export PATH="$t/bin:$PATH"
+bash "$kit/bin/relay.sh" start "$d" >/dev/null
+pl=$(ls "$t/la"/com.operatorkit.demo-app.*.plist) || fail "relay plist not written"
+plutil -lint "$pl" >/dev/null || fail "relay plist invalid"
+ls "$t/rc"/*/tools.txt >/dev/null || fail "allowlist not stored outside the project"
+OK_RELAY_INTERVAL=abc bash "$kit/bin/relay.sh" start "$d" 2>/dev/null && fail "bad interval accepted"
+echo interactive > "$d/.operator/lock"; bash "$kit/bin/relay.sh" tick "$d" | grep -q "skip: lock held" || fail "relay ran beside an interactive session"
+rm "$d/.operator/lock"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null
+grep -q -- "--allowedTools Read,Edit" "$t/claude-args" || fail "relay did not pass the allowlist"
+grep -q -- "--setting-sources user" "$t/claude-args" || fail "relay loads project settings"
+grep -q -- "Write(.operator/\*\*)" "$t/claude-args" || fail "relay lets a run edit its own state"
+grep -q -- "Write(~/.claude/\*\*)" "$t/claude-args" || fail "relay lets a run edit its allowlist or user settings"
+grep -q "git push origin:\*" "$t/rc"/*/tools.txt && fail "prefix push allowed"
+grep -q -- "dangerously" "$t/claude-args" && fail "relay skipped permissions"
+[ -f "$d/.operator/lock" ] && fail "relay left its lock"
+# an interactive session taking the lock mid-run keeps it
+touch "$t/stub-sleep"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null & tp=$!
+sleep 1; echo interactive > "$d/.operator/lock"; wait $tp; rm -f "$t/stub-sleep"
+[ "$(cat "$d/.operator/lock" 2>/dev/null)" = interactive ] || fail "relay deleted an interactive lock"
+rm "$d/.operator/lock"
+# yield kills a running relay run and frees the lock
+touch "$t/stub-sleep"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null & tp=$!
+sleep 1; bash "$kit/bin/relay.sh" yield "$d" | grep -q "stopped relay run" || fail "yield found no relay run"
+wait $tp || true; rm -f "$t/stub-sleep"; [ -f "$d/.operator/lock" ] && fail "lock left after yield"
+# prose mentioning the marker must not end the relay
+touch "$t/stub-notdone"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null; rm -f "$t/stub-notdone"
+[ -f "$d/.operator/DONE" ] && fail "prose mention ended the relay"
+# a stale relay lock naming a non-claude pid is cleared, not killed
+echo "relay $$" > "$d/.operator/lock"; bash "$kit/bin/relay.sh" yield "$d" | grep -q "stale" || fail "yield would kill a non-claude pid"
+# missing allowlist: tick fails without leaving a lock
+mv "$t/rc" "$t/rc.bak"; bash "$kit/bin/relay.sh" tick "$d" 2>/dev/null && fail "tick ran without allowlist"
+[ -f "$d/.operator/lock" ] && fail "lock left after failed tick"; mv "$t/rc.bak" "$t/rc"
+# ROADMAP DONE in the output -> DONE marker -> next tick removes the relay
+touch "$t/stub-done"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null; rm -f "$t/stub-done"
+[ -f "$d/.operator/DONE" ] || fail "ROADMAP DONE not detected"
+bash "$kit/bin/relay.sh" tick "$d" >/dev/null
+ls "$t/la"/*.plist >/dev/null 2>&1 && fail "relay not removed after DONE"
+grep -q "operator/" "$d/.gitignore" || fail ".operator not gitignored"
 echo "all tests passed"
