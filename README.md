@@ -6,6 +6,28 @@ Built on [nueramator/operator-framework](https://github.com/nueramator/operator-
 
 ## The flow: you type the idea, nothing else
 
+```mermaid
+flowchart LR
+  I["/new-idea &lt;idea&gt;"] --> T[Classify type<br/>load playbook]
+  T --> J[Competitor check<br/>IDEA.md verdict]
+  J -->|KILL| K[Stop + better idea]
+  J -->|BUILD / TEST FIRST| S[Map capabilities<br/>to vetted skills]
+  S --> F[scaffold.sh<br/>repo, CI, docs, hook]
+  F --> B[BET.md + ROADMAP]
+  B --> A["/autopilot"]
+  subgraph M[Each milestone]
+    direction LR
+    P[Spec + tasks] --> W[Parallel builders<br/>sonnet]
+    W --> R[Reviewer on<br/>every diff]
+    R --> G[Gate: tests, CI,<br/>real app, security]
+  end
+  A --> M
+  G -->|next| P
+  G -->|hard stop| N[NEEDS-YOU.md<br/>work continues]
+  A -.session ends.-> L[relay.sh<br/>resumes every 2h]
+  L -.-> A
+```
+
 ```
 /new-idea <idea>                       (no questions asked)
   1. classify type (web app, startup, game, mobile, dev tool, AI/data, extension,
