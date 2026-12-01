@@ -8,7 +8,7 @@ Built on [nueramator/operator-framework](https://github.com/nueramator/operator-
 
 ```mermaid
 flowchart LR
-  I["/new-idea &lt;idea&gt;"] --> T[Classify type<br/>load playbook]
+  I["/new-idea your idea"] --> T[Classify type<br/>load playbook]
   T --> J[Competitor check<br/>IDEA.md verdict]
   J -->|KILL| K[Stop + better idea]
   J -->|BUILD / TEST FIRST| S[Map capabilities<br/>to vetted skills]
