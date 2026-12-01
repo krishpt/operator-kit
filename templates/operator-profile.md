@@ -22,6 +22,7 @@ Every operator-kit skill reads this file first. Edit it, not the skills, for any
 7. A choice that is both low confidence and irreversible (log the options in DECISIONS.md, then ask).
 
 ## Defaults
+- Portfolio documentation (optional): name where finished projects get documented (e.g. a LinkedIn Projects entry) and how. Leave blank to skip.
 - Build level when unstated: portfolio-grade (production milestones: live deploy, auth, email, billing in test mode, monitoring, data lifecycle, docs) unless the idea says test/validate/quick. Never ask.
 - Hosting: free tiers only, price verified live before building deploy tooling.
 - UI: load design skills before the first screen (ui-ux-pro-max design system, then impeccable / taste-skill polish).
