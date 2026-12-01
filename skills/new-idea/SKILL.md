@@ -30,7 +30,7 @@ description: The master workflow for ANY idea - startup, web app, game, mobile a
 ## 5. Bet and roadmap
 1. Invoke `operator-loop` and fill BET.md verbatim from its template (metric, sample size, kill line before any build; kill lines need n where a false kill is <15%). One `reviewer` pass on BET.md.
 2. `docs/ROADMAP.md`: milestones from the playbook skeleton, sized to the level (demand test 3; portfolio 5-8 ending in a live, public-facing deploy where the type allows), riskiest assumption first, each with a success test and a kill criterion.
-3. One `exec-chef` read (effort medium, 300 words) of IDEA.md + BET.md + ROADMAP.md: ship/kill/reshape. Apply it, log it.
+3. One `exec-chef` read (opus, effort high, 300 words) of IDEA.md + BET.md + ROADMAP.md: ship/kill/reshape. Apply it, log it.
 
 ## 6. Build, and keep building
 1. Report to the owner in under 12 lines: verdict, type + level, riskiest assumption, skills installed/rejected, repo URL, roadmap, what is in NEEDS-YOU.md.

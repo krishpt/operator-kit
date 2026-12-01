@@ -14,7 +14,7 @@ Built on [nueramator/operator-framework](https://github.com/nueramator/operator-
   3. map every capability to a skill: installed first, then `npx skills find`, vetted + pinned,
      else write a project skill
   4. scaffold.sh: git + private GitHub repo + CI + CLAUDE/BET/ROADMAP/PLAN/DECISIONS/NEEDS-YOU + resume hook
-  5. BET.md frozen, ROADMAP.md from the playbook, one Fable read of the plan
+  5. BET.md frozen, ROADMAP.md from the playbook, one exec-chef (opus) read of the plan
   6. /autopilot starts now; relay.sh keeps it going after the session ends
 /autopilot   (never asks; loops until done or the kill line)
   spec milestone -> PLAN.md tasks (Touches / Depends / Check)
@@ -35,8 +35,8 @@ Claude decides everything. A short list of **hard stops** (spending money, conta
 | `skills/new-idea` | Idea -> scorecard -> skills -> scaffold -> bet -> build. `playbooks.md` holds the stack, skills, milestones, verification and traps per project type |
 | `skills/autopilot` | Roadmap -> milestones built by parallel subagents, reviewed and gated; resumes from files |
 | `skills/operator-loop` | The evidence loop: BET template, fresh-eyes review, one-move decisions |
-| `skills/model-router` | Cheapest model + effort that does the job ("kitchen brigade": fable decides, opus architects and secures, sonnet builds, haiku preps) |
-| `agents/` | `scout` (haiku), `builder` (sonnet), `reviewer` (sonnet), `security-reviewer` (opus), `exec-chef` (fable). Model fixed in frontmatter, so routing happens by picking the agent |
+| `skills/model-router` | Cheapest model + effort that does the job ("kitchen brigade": opus at high effort decides, opus architects and secures, sonnet builds, haiku preps; fable optional) |
+| `agents/` | `scout` (haiku), `builder` (sonnet), `reviewer` (sonnet), `security-reviewer` (opus), `exec-chef` (opus, high effort). Model fixed in frontmatter, so routing happens by picking the agent |
 | `bin/scaffold.sh` | One-command project skeleton, private repo included |
 | `bin/relay.sh` | `start/stop/status <dir>`: unattended continuation via a LaunchAgent, allowlisted tools only (`templates/unattended-tools.txt`) |
 | `bin/session-start.sh` | SessionStart hook: every new chat opens with "Where we are", open tasks and git state |
