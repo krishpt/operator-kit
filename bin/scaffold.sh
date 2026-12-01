@@ -15,7 +15,7 @@ preexisting=$([ -d "$dir" ] && [ -n "$(ls -A "$dir" | grep -vx IDEA.md)" ] && ec
 mkdir -p "$dir/docs" "$dir/.claude" "$dir/.github/workflows"
 put() { [ -e "$2" ] || cp "$1" "$2"; }
 [ -e "$dir/CLAUDE.md" ] || sed "s/<project>/$slug/g" "$t/CLAUDE.project.md" > "$dir/CLAUDE.md"
-for f in BET.md IDEA.md PLAN.md DECISIONS.md; do put "$t/$f" "$dir/$f"; done
+for f in BET.md IDEA.md PLAN.md DECISIONS.md NEEDS-YOU.md; do put "$t/$f" "$dir/$f"; done
 put "$t/ROADMAP.md" "$dir/docs/ROADMAP.md"
 put "$t/settings.project.json" "$dir/.claude/settings.json"
 put "$t/ci.yml" "$dir/.github/workflows/ci.yml"
@@ -23,7 +23,7 @@ put "$t/gitignore" "$dir/.gitignore"
 grep -qxF '.env*' "$dir/.gitignore" || printf '.env*\n!.env.example\n' >> "$dir/.gitignore"
 git -C "$dir" init -q -b main
 if [ -n "$preexisting" ]; then
-  git -C "$dir" add CLAUDE.md BET.md IDEA.md PLAN.md DECISIONS.md docs/ROADMAP.md .claude/settings.json .github/workflows/ci.yml .gitignore
+  git -C "$dir" add CLAUDE.md BET.md IDEA.md PLAN.md DECISIONS.md NEEDS-YOU.md docs/ROADMAP.md .claude/settings.json .github/workflows/ci.yml .gitignore
 else git -C "$dir" add -A; fi
 id=(); git -C "$dir" config user.email >/dev/null || id=(-c user.name=operator-kit -c user.email=operator-kit@localhost)
 git -C "$dir" "${id[@]+"${id[@]}"}" commit -qm "chore: scaffold $slug with operator-kit"

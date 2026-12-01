@@ -1,41 +1,41 @@
 ---
 name: new-idea
-description: Master workflow for any new idea, startup or project the owner wants to start. Judges the idea, picks and installs the right skills, scaffolds the project (git, private GitHub repo, CI, resume hook, agents) and hands off to /autopilot so one idea becomes a built, reviewed, deployed project with minimal oversight. Use whenever the owner says "I have an idea", "I want to start/build/launch X", or runs /new-idea.
+description: The master workflow for ANY idea - startup, web app, game, mobile app, dev tool, AI/data product, extension, automation, or document. One message with the idea is all the owner types. Judges it, picks the playbook for its type, finds and installs the right skills, scaffolds the project (git, private repo, CI, resume hook), freezes the bet, then builds it through /autopilot and keeps going unattended via the relay. Use whenever the owner says "I have an idea", "build/make/start/launch X", or runs /new-idea.
 ---
 
-# New idea -> running project
+# New idea -> built project (zero questions)
 
-**Start:** read `~/.claude/operator-profile.md` (owner, constraints, hard stops) and `~/.claude/skills/new-idea/LEARNINGS.md`; apply both. **End of every run** (and any chat where the workflow went wrong or right): append one LEARNINGS row. A lesson seen twice gets baked into this file and its rows deleted. No secrets or personal data in LEARNINGS.
+**Start:** read `~/.claude/operator-profile.md` (owner, constraints, hard stops, defaults) and `~/.claude/skills/new-idea/LEARNINGS.md`; apply both. Invoke `model-router` before any subagent. **The owner types the idea and nothing else.** Never ask a question; every judgment call is decided, logged in `DECISIONS.md` with a confidence, and the run continues. Hard stops are parked in `NEEDS-YOU.md` (never block on them) and work continues on whatever they do not block.
 
-Run end to end. Besides the profile's hard stops (the single source of ask rules), ask at most ONE question, in Phase 0. Everything else: decide, log it in `DECISIONS.md`, continue.
+## 1. Read the idea (5 minutes)
+- **Type:** classify it into one or more playbook sections in `playbooks.md` (web app, startup/business, game, mobile, dev tool, AI/data, extension, automation, content). Read only those sections.
+- **Level:** default from the profile (portfolio-grade). Use "demand test" only if the idea itself says test/validate/quick/MVP. Log the choice.
+- **Slug:** short kebab-case name. Existing folder with that name? Read its CLAUDE.md first; if it limits Claude's role (e.g. reviewer only), stay in that role.
 
-## Phase 0: Level (the one allowed question)
-If the owner did not say, ask once: **demand test** (cheapest proof, throwaway code) or **portfolio-grade product** (production milestones over weeks: live deploy, auth, email, billing in test mode, monitoring, data lifecycle, docs). The answer sets the roadmap size and overrides Ponytail on SCOPE (Ponytail still governs code: least code per feature, no speculative abstraction). Existing folder? Read its CLAUDE.md first: if it limits Claude's role (e.g. reviewer only), stay in that role.
+## 2. Judge (evidence, not vibes)
+1. **Competitor check first:** the market leader, the official/government tool if one exists, and 3+ alternatives (Exa for Reddit/forums, `web-reach` for pages; regulation-driven ideas: read the rule's preamble). For games and tools: the closest existing titles/projects and what players/users complain about. "Nothing like it exists" needs proof from the leader.
+2. Write `<projects dir>/<slug>/IDEA.md` (template `~/.claude/operator-kit/templates/IDEA.md`): Pain, Revenue path (or audience for non-commercial work), Bottleneck, Cost to test, Edge, each 1-5 with a sourced line. Unsourced = `ASSUMPTION (confidence)`.
+3. Verdict **BUILD / TEST FIRST / KILL** + the riskiest assumption. KILL: stop, save the lesson to memory, tell the owner in 3 lines why, and propose the closest idea that scores better. TEST FIRST: the $0 test becomes milestone 1 (built and run first); if it needs a hard-stop action (e.g. contacting people), prepare it fully, park it in NEEDS-YOU.md, and build in parallel.
 
-## Phase 1: Judge (evidence, not vibes)
-1. **Competitor check first (first hour, before any build):** search the market leader, the government/official tool if one exists, and 3+ alternatives (Exa for Reddit/forums; web-reach for pages). For regulation-driven ideas, read the primary rule's preamble. "No product exists" needs proof from the leader, not from two small vendors.
-2. Write `<projects dir>/<slug>/IDEA.md` (template `~/.claude/operator-kit/templates/IDEA.md`): score 1-5 with one sourced line each: Pain, Revenue path, Bottleneck (the one step that gates everything), Cost to test, Edge. Unsourced = `ASSUMPTION (confidence: low/med/high)`; no data = `no data found`.
-3. Verdict **BUILD / TEST FIRST / KILL** + the single riskiest assumption. KILL: stop, save the lesson to memory, 3 lines why. TEST FIRST: define and run the $0 test before Phase 3. If the owner overrides with "build it", build the narrowest thing that serves the read, log the override in BET.md, keep every metric and kill line.
-4. Existing research in the folder? Don't redo it: write IDEA.md from it and go to the riskiest-assumption test.
+## 3. Skills (use the best tool for every capability)
+1. List the capabilities the project needs from its playbook(s) + anything specific to the idea.
+2. Map each to an installed skill or agent (`ls ~/.claude/skills ~/.agents/skills ~/.claude/agents` + the skill list in context). Installed first; they are Claude's toolkit, never the product.
+3. Each gap: `npx -y skills find "<query>"` (and the playbook's `find:` queries). Vet: prefer 1K+ installs and reputable owners; under 100 installs only if the source reads clean and does exactly the job. Read the SKILL.md, hooks and scripts before installing; pin a version or commit; strip auto-run hooks. GitHub repos go through `acquire-tools`. Needs a paid key or new credentials = hard stop.
+4. Nothing good: write a small project skill with `anthropic-skills:skill-creator` in the project's `.claude/skills/`.
+5. Record chosen / rejected (why) in IDEA.md.
 
-## Phase 2: Tools
-1. List needed capabilities (research, scraping, UI, auth, payments, docs, charts, deploy, testing, security).
-2. Match installed skills first (`ls ~/.claude/skills ~/.agents/skills` + the skill list in context). They are Claude's toolkit, never the product.
-3. Gaps: `npx skills find <query>` (prefer 1K+ installs, reputable sources; distrust <100), then `acquire-tools` for repos. Before installing, read the source (skill text, hooks, install scripts) and pin a commit or version; strip auto-run hooks. Anything that needs a paid key or new credentials is a hard stop. A small project skill beats a vague install.
-4. Any UI: design skills are mandatory before the first screen (ui-ux-pro-max design system -> build -> impeccable/taste-skill polish + detect).
-5. Record chosen/rejected (and why) in IDEA.md.
+## 4. Scaffold (one command)
+`bash ~/.claude/operator-kit/bin/scaffold.sh "<slug>"` fills the folder (keeps IDEA.md) with git, a private GitHub repo, CI, CLAUDE.md, BET.md, docs/ROADMAP.md, PLAN.md, DECISIONS.md, NEEDS-YOU.md and a SessionStart hook that resumes every new chat. Then: fill CLAUDE.md purpose/verdict/type/level/tools; save one `project` memory (path, goal, how to resume) and its MEMORY.md line. ROI: append the baseline of the one number that proves the idea to `roi.jsonl`.
 
-## Phase 3: Scaffold (one command)
-`bash ~/.claude/operator-kit/bin/scaffold.sh "<slug>"` fills `<projects dir>/<slug>/` (keeping IDEA.md and anything else already there) with git, a private GitHub repo, CI, CLAUDE.md (purpose, rules, Where we are + Queue), BET.md, docs/ROADMAP.md, PLAN.md, DECISIONS.md, and `.claude/settings.json` with a SessionStart hook that prints "Where we are" so every new chat resumes itself. Then fill CLAUDE.md purpose/verdict/tools, and save one `project` memory (path, goal, how to resume) + its MEMORY.md line.
-- Graph: once there is code, `graphify .` then `graphify claude install`; `graphify update .` after code changes.
-- Evals: AI-driven output gets `ok-eval` (see `docs/eval-hardening.md`): `--n 3` to iterate, `--n 10` over >=3 varied cases to ship.
-- ROI: append the baseline of the one number that proves the idea to `roi.jsonl` (`{"date","metric","value","phase":"baseline"}`); targets live in BET.md.
+## 5. Bet and roadmap
+1. Invoke `operator-loop` and fill BET.md verbatim from its template (metric, sample size, kill line before any build; kill lines need n where a false kill is <15%). One `reviewer` pass on BET.md.
+2. `docs/ROADMAP.md`: milestones from the playbook skeleton, sized to the level (demand test 3; portfolio 5-8 ending in a live, public-facing deploy where the type allows), riskiest assumption first, each with a success test and a kill criterion.
+3. One `exec-chef` read (effort medium, 300 words) of IDEA.md + BET.md + ROADMAP.md: ship/kill/reshape. Apply it, log it.
 
-## Phase 4: Bet, roadmap, hand-off
-1. Invoke the `operator-loop` skill (explicitly, not from memory) and fill BET.md verbatim from its template before building. Kill lines need n where a false kill is <15%. A fresh-eyes reviewer reads BET.md before the first data point.
-2. Write `docs/ROADMAP.md`: milestones sized to the Phase 0 level (demand test: 3; portfolio: 5-8 ending in a live deploy), each with a success test and a kill criterion. Riskiest assumption first.
-3. Invoke `model-router`, then `autopilot` to execute the roadmap.
-4. Monthly or per milestone: re-score IDEA.md; a dropped score means recommend pivot or kill.
+## 6. Build, and keep building
+1. Report to the owner in under 12 lines: verdict, type + level, riskiest assumption, skills installed/rejected, repo URL, roadmap, what is in NEEDS-YOU.md.
+2. Start the relay FIRST, so the build continues even if this session dies or hits the usage limit: `bash ~/.claude/operator-kit/bin/relay.sh start "<project dir>"`. Tell the owner the stop command once.
+3. Invoke `autopilot` immediately (same session) to execute the roadmap.
 
-## Report (under 15 lines)
-Verdict and why, riskiest assumption, level, skills installed/rejected, project path + repo URL, the $0 test, milestone 1, and what autopilot is doing now.
+## Learn (end of every run)
+Append one LEARNINGS row for anything that went wrong or right. A lesson seen twice gets baked into this file, `playbooks.md` or the autopilot skill, and its rows deleted. A project skill that would help other projects gets promoted into the operator-kit repo `skills/` (generalized, no project data; the repo is public, so re-read it for personal data before committing).

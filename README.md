@@ -4,34 +4,41 @@ Give [Claude Code](https://claude.com/claude-code) one idea; get a judged, scaff
 
 Built on [nueramator/operator-framework](https://github.com/nueramator/operator-framework) (MIT): a frozen bet, a metric and kill line written before running, one queue, fresh-eyes review, and mistakes turned into rules. This kit packages that as Claude Code skills and agents, and adds an execution engine.
 
-## The flow
+## The flow: you type the idea, nothing else
 
 ```
-/new-idea <idea>
-  0. level: demand test or portfolio-grade product   (the only question asked)
-  1. competitor check -> IDEA.md scorecard -> BUILD / TEST FIRST / KILL
-  2. pick skills (installed first, then vetted installs)
-  3. scaffold.sh: git + private GitHub repo + CI + CLAUDE.md + BET + ROADMAP + resume hook
-  4. BET.md frozen, ROADMAP.md milestones
-/autopilot   (loops until done, a hard stop, or the kill line)
+/new-idea <idea>                       (no questions asked)
+  1. classify type (web app, startup, game, mobile, dev tool, AI/data, extension,
+     automation, content) -> load that playbook; level defaults to portfolio-grade
+  2. competitor check -> IDEA.md scorecard -> BUILD / TEST FIRST / KILL
+  3. map every capability to a skill: installed first, then `npx skills find`, vetted + pinned,
+     else write a project skill
+  4. scaffold.sh: git + private GitHub repo + CI + CLAUDE/BET/ROADMAP/PLAN/DECISIONS/NEEDS-YOU + resume hook
+  5. BET.md frozen, ROADMAP.md from the playbook, one Fable read of the plan
+  6. /autopilot starts now; relay.sh keeps it going after the session ends
+/autopilot   (never asks; loops until done or the kill line)
   spec milestone -> PLAN.md tasks (Touches / Depends / Check)
   -> parallel waves of `builder` agents (worktrees) -> `reviewer` on every diff
   -> milestone gate: tests, CI, real-app check, `security-reviewer`, `exec-chef` product review
-  -> commit, push, tag, milestone report -> next milestone
+  -> commit, push, tag, docs/MILESTONES.md -> next milestone
+  -> at the end: retro, README, reusable skills promoted back into this kit
+relay.sh     LaunchAgent every 2h: resumes /autopilot headless with an allowlisted toolset,
+             skips while you are in a session, switches itself off when the roadmap is DONE
 ```
 
-Claude decides everything except a short list of **hard stops** (spending money, contacting people, legal commitments, credentials, deleting what it didn't create, moving a kill line). Every other choice goes into `DECISIONS.md` with a confidence and a "reversible?" flag, so you audit after the fact instead of approving before.
+Claude decides everything. A short list of **hard stops** (spending money, contacting people, legal commitments, credentials, deleting what it didn't create, moving a kill line, low-confidence irreversible calls) is never asked in chat: each is parked in the project's `NEEDS-YOU.md` with a recommendation, its dependent tasks are marked blocked, and everything else keeps building. You get a notification; answer in the file whenever. Every other choice goes into `DECISIONS.md` with a confidence, so you audit after the fact instead of approving before.
 
 ## What's inside
 
 | Path | Does |
 |---|---|
-| `skills/new-idea` | Idea -> scorecard -> tools -> scaffold -> bet -> hand-off |
+| `skills/new-idea` | Idea -> scorecard -> skills -> scaffold -> bet -> build. `playbooks.md` holds the stack, skills, milestones, verification and traps per project type |
 | `skills/autopilot` | Roadmap -> milestones built by parallel subagents, reviewed and gated; resumes from files |
 | `skills/operator-loop` | The evidence loop: BET template, fresh-eyes review, one-move decisions |
 | `skills/model-router` | Cheapest model + effort that does the job ("kitchen brigade": fable decides, opus architects and secures, sonnet builds, haiku preps) |
 | `agents/` | `scout` (haiku), `builder` (sonnet), `reviewer` (sonnet), `security-reviewer` (opus), `exec-chef` (fable). Model fixed in frontmatter, so routing happens by picking the agent |
 | `bin/scaffold.sh` | One-command project skeleton, private repo included |
+| `bin/relay.sh` | `start/stop/status <dir>`: unattended continuation via a LaunchAgent, allowlisted tools only (`templates/unattended-tools.txt`) |
 | `bin/session-start.sh` | SessionStart hook: every new chat opens with "Where we are", open tasks and git state |
 | `bin/ok-eval` | Rubric evals on your Claude plan (`claude -p`, no API key), hardened per `docs/eval-hardening.md` |
 | `templates/` | CLAUDE.md, BET, IDEA, ROADMAP, PLAN, DECISIONS, CI, operator profile |
@@ -51,7 +58,8 @@ Tests: `bash tests/test.sh` (offline).
 ## Honest limits
 
 - Not benchmarked against the original framework or against plain Claude Code. `BET.md` in this repo is the test.
-- Autopilot cannot change the chat's model or effort, and it stops when your plan's usage runs out; the handoff note in CLAUDE.md is how it resumes.
+- Autopilot cannot change the chat's model or effort. When plan usage runs out it writes a handoff; the relay resumes after the limit resets, and every relay run draws on the same plan.
+- The unattended allowlist is a guardrail, not a sandbox: `node`/`python3` can still run code the agent wrote. Relay is macOS-only (LaunchAgent).
 - Parallel worktree builds need a git repo and tasks with non-overlapping `Touches`.
 
 ## License
