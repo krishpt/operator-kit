@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""ok-eval: rubric eval of a prompt/skill over varied cases, on the Claude plan (claude -p), no API key.
+
+  ok-eval --prompt gen.md --cases cases.jsonl --rubric rubric.md [--n 3] [--gen-model M] [--judge-model sonnet] [--out evals/]
+
+gen.md      generator prompt; `{input}` is replaced by each case's input. It never sees the rubric.
+cases.jsonl one {"id": "...", "input": "..."} per line; use >=3 varied cases (routine, edge, branch).
+rubric.md   one pass/fail criterion per line starting with "- ". Freeze it before the run.
+Writes one JSONL row per run (prompt hash, models, per-criterion verdicts) and prints the read.
+OK_EVAL_FAKE=1 swaps claude for a deterministic stub (used by tests).
+"""
+import argparse, hashlib, json, os, re, subprocess, sys, tempfile, time
+
+JUDGE = """You are grading one output against a fixed rubric. Grade ONLY the listed criteria, literally.
+Nothing else counts for or against it.
+
+INPUT the generator was given:
+<input>
+{input}
+</input>
+
+OUTPUT to grade:
+<output>
+{output}
+</output>
+
+CRITERIA:
+{criteria}
+
+Reply with JSON only: {{"verdicts": [{{"criterion": 1, "pass": true, "why": "<10 words"}}, ...]}} with one entry per criterion, in order."""
+
+
+def claude(prompt, model):
+    if os.environ.get("OK_EVAL_FAKE"):
+        if prompt.startswith("You are grading"):
+            n = len(re.findall(r"^\d+\. ", prompt.split("CRITERIA:")[1], re.M))
+            return json.dumps({"verdicts": [{"criterion": i + 1, "pass": i % 2 == 0, "why": "stub"} for i in range(n)]})
+        return "stub output"
+    cmd = ["claude", "-p", prompt, "--output-format", "text", "--no-session-persistence", "--tools", "",
+           "--setting-sources", "project"]  # skip user settings: plugins/hooks (e.g. Ponytail) leaked into outputs
+    if model:
+        cmd += ["--model", model]
+    # Empty temp dir: no project CLAUDE.md or project settings leak in either.
+    with tempfile.TemporaryDirectory() as tmp:
+        r = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, timeout=600)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip()[:300] or f"claude exited {r.returncode}")
+    return r.stdout.strip()
+
+
+def parse_verdicts(text, n):
+    m = re.search(r"\{.*\}", text, re.S)
+    v = json.loads(m.group(0))["verdicts"] if m else None
+    if not v or len(v) != n or not all(isinstance(x.get("pass"), bool) for x in v):
+        raise ValueError(f"judge returned {len(v) if v else 0} verdicts, expected {n}")
+    return v
+
+
+def load(args):
+    criteria = [l[2:].strip() for l in open(args.rubric) if l.startswith("- ")]
+    cases = [json.loads(l) for l in open(args.cases) if l.strip()]
+    if not criteria:
+        sys.exit("rubric has no '- ' criteria lines")
+    if any("id" not in c or "input" not in c for c in cases):
+        sys.exit("every case needs id and input")
+    if len(cases) < 3:
+        print("warning: <3 cases; a pass here is not a SHIP", file=sys.stderr)
+    return open(args.prompt).read(), criteria, cases
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--prompt", required=True); p.add_argument("--cases", required=True); p.add_argument("--rubric", required=True)
+    p.add_argument("--n", type=int, default=3); p.add_argument("--gen-model", default=None)
+    p.add_argument("--judge-model", default="sonnet"); p.add_argument("--out", default="evals")
+    p.add_argument("--pass-mark", type=float, default=0.9)
+    args = p.parse_args(argv)
+    gen, criteria, cases = load(args)
+    crit_text = "\n".join(f"{i + 1}. {c}" for i, c in enumerate(criteria))
+    sha = hashlib.sha256((gen + crit_text).encode()).hexdigest()[:12]
+    os.makedirs(args.out, exist_ok=True)
+    out = os.path.join(args.out, f"{time.strftime('%Y%m%d-%H%M%S')}-{sha}.jsonl")
+    scores, incomplete = [], 0
+    with open(out, "w") as f:
+        for case in cases:
+            for rep in range(args.n):
+                row = {"case": case["id"], "rep": rep, "hash": sha, "gen_model": args.gen_model, "judge_model": args.judge_model}
+                try:
+                    output = claude(gen.replace("{input}", case["input"]), args.gen_model)
+                    v = parse_verdicts(claude(JUDGE.format(input=case["input"], output=output, criteria=crit_text), args.judge_model), len(criteria))
+                    row.update(output=output, verdicts=v, score=sum(x["pass"] for x in v) / len(v))
+                    scores.append(row["score"])
+                except Exception as e:  # an errored run is INCOMPLETE, not a fail
+                    row.update(status="INCOMPLETE", error=str(e)); incomplete += 1
+                f.write(json.dumps(row) + "\n")
+                print(f"{case['id']}#{rep}: {row.get('score', 'INCOMPLETE')}", file=sys.stderr)
+    mean = sum(scores) / len(scores) if scores else 0.0
+    passed = sum(s >= args.pass_mark for s in scores)
+    print(json.dumps({"hash": sha, "runs": len(scores), "incomplete": incomplete, "mean": round(mean, 3),
+                      "pass_rate": round(passed / len(scores), 3) if scores else 0.0, "file": out}))
+    return 0 if scores else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

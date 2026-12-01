@@ -1,6 +1,6 @@
 ---
 name: model-router
-description: Pick the cheapest Claude model AND effort level that does a task well (haiku/sonnet/opus/fable; low/medium/high/xhigh/max), apply them to subagents, `claude -p` calls and evals, and tell the owner when the main chat should switch. Use before spawning any Agent, running batch or eval work, or whenever usage on the owner's plan matters. the owner has no paid API key, so every call draws on the owner's plan limit.
+description: Pick the cheapest Claude model AND effort level that does a task well (haiku/sonnet/opus/fable; low/medium/high/xhigh/max) and apply them to subagents, `claude -p` calls and evals, and tell the owner when the main chat should switch. Use before spawning any Agent, running batch or eval work, or whenever usage on the owner's plan matters. The owner has no paid API key, so every call draws on their plan limit.
 ---
 
 # Model + effort router
@@ -39,13 +39,13 @@ Flow: **prep skims -> line cook cooks -> chef de cuisine reviews only what prep 
 Importance test: reversible + cheap -> haiku/sonnet. Touches many files, security or money -> opus. Changes the bet or ships to a real customer -> fable.
 
 ## How to apply
-- **Agent tool:** always pass `model` (Explore/search -> haiku; general work -> sonnet; Plan/review -> opus). Do not spawn agents when 2-3 direct tool calls do it.
-- **`claude -p` / evals:** generation runs on the plan default or `CLAUDECODE_MODEL`; the judge runs on your judge-model setting (default `sonnet`). Iterate with `--n 3`; only the final ship run uses `--n 10`.
-- **Fable budget:** Fable runs read-only judgment tasks at `effort: medium` with a strict scope and a short required output; never max effort or a build task unless the owner asks.
+- **Agent tool:** prefer the kit's agents, whose model is fixed in frontmatter: `scout` (haiku, search/triage), `builder` (sonnet, one task), `reviewer` (sonnet, fresh eyes), `security-reviewer` (opus), `exec-chef` (fable, judgment only). Otherwise always pass `model` (Explore/search -> haiku; general work -> sonnet; Plan/review -> opus). Do not spawn agents when 2-3 direct tool calls do it.
+- **`claude -p` / `ok-eval`:** generation runs on `--gen-model` (plan default); the judge on `--judge-model` (default `sonnet`). Run `claude -p` from an empty temp dir with `--setting-sources project` so neither the project CLAUDE.md nor user plugins/hooks leak into outputs. Iterate with `--n 3`; only the final ship run uses `--n 10`.
+- **Fable budget:** Fable runs read-only judgment tasks at `effort: medium` with a strict scope and a short required output. Never max effort, and never a build or coding task, unless the owner asks for it explicitly.
 - **Escalate once:** if a tier-N result fails its check, retry one tier up, then stop and report. Never loop.
 - **Down-shift:** after a plan is made on opus, hand execution to sonnet/haiku.
 - **Batch and cache:** one call over many items beats many calls; do not re-ask what is already in context.
 - **Report** model choice in one line when it was non-obvious ("graded on sonnet, final ship run on default").
 
 ## Learn
-Append a row to `LEARNINGS.md` (see templates/) whenever a tier choice was wrong (too weak -> failed; too strong -> wasted usage), and tighten the table.
+Append a row to `~/.claude/skills/new-idea/LEARNINGS.md` whenever a tier choice was wrong (too weak -> failed; too strong -> wasted usage), and tighten the table.
