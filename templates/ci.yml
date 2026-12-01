@@ -1,0 +1,21 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        if: hashFiles('package.json') != ''
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        if: hashFiles('pyproject.toml', 'requirements.txt') != ''
+        with: { python-version: '3.12' }
+      - name: test
+        run: |
+          if [ -x ./test.sh ]; then ./test.sh
+          elif [ -f package.json ]; then (npm ci || npm install) && npm test --if-present
+          elif [ -f pyproject.toml ] || [ -f requirements.txt ]; then
+            if [ -f requirements.txt ]; then pip install -q -r requirements.txt; else pip install -q -e .; fi
+            pip install -q pytest && pytest -q
+          else echo "no tests yet"; fi

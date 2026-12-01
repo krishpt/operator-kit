@@ -1,7 +1,29 @@
 #!/usr/bin/env bash
+# Links the kit into ~/.claude so edits in this repo are live and committable (one source of truth).
+# Re-run safely: existing links are refreshed; an existing real copy is moved to ~/.claude/backups first.
 set -euo pipefail
-for s in skills/*/; do
-  n=$(basename "$s"); d="$HOME/.claude/skills/$n"
-  if [ -e "$d" ]; then echo "skip $n (exists)"; else mkdir -p "$HOME/.claude/skills" && cp -R "$s" "$d" && echo "installed $n"; fi
-done
-[ -e "$HOME/.claude/skills/new-idea/LEARNINGS.md" ] || cp templates/LEARNINGS.md "$HOME/.claude/skills/new-idea/LEARNINGS.md" 2>/dev/null || true
+kit=$(cd "$(dirname "$0")" && pwd -P); c="${CLAUDE_HOME:-$HOME/.claude}"
+mkdir -p "$c/skills" "$c/agents"
+backup="$c/backups/operator-kit-$(date +%Y%m%d-%H%M%S)"
+link() {
+  local src=$1 dst=$2
+  if [ "$src" -ef "$dst" ] && [ ! -L "$dst" ]; then return; fi  # repo cloned in place: nothing to link
+  if [ -L "$dst" ]; then ln -sfn "$src" "$dst"; return; fi
+  if [ -e "$dst" ]; then
+    # keep the owner's private LEARNINGS (gitignored in the repo)
+    if [ -f "$dst/LEARNINGS.md" ]; then
+      if [ ! -f "$src/LEARNINGS.md" ]; then cp "$dst/LEARNINGS.md" "$src/LEARNINGS.md"
+      elif ! cmp -s "$dst/LEARNINGS.md" "$src/LEARNINGS.md"; then echo "WARNING: two different LEARNINGS.md; old one kept in $backup/$(basename "$dst")/ - merge by hand"; fi
+    fi
+    mkdir -p "$backup"; mv "$dst" "$backup/"; echo "backed up $(basename "$dst") -> $backup"
+  fi
+  ln -s "$src" "$dst"; echo "linked $(basename "$dst")"
+}
+link "$kit" "$c/operator-kit"
+for s in "$kit"/skills/*/; do link "${s%/}" "$c/skills/$(basename "$s")"; done
+for a in "$kit"/agents/*.md; do link "$a" "$c/agents/$(basename "$a")"; done
+[ -f "$kit/skills/new-idea/LEARNINGS.md" ] || cp "$kit/templates/LEARNINGS.md" "$kit/skills/new-idea/LEARNINGS.md"
+[ -f "$c/operator-profile.md" ] || { cp "$kit/templates/operator-profile.md" "$c/operator-profile.md"; echo "created $c/operator-profile.md - edit it"; }
+mkdir -p "$HOME/.local/bin"; link "$kit/bin/ok-eval" "$HOME/.local/bin/ok-eval"
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "add ~/.local/bin to PATH so skills can call ok-eval";; esac
+echo "done. In Claude Code: /new-idea <idea>  ->  /autopilot"

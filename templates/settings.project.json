@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "bash \"$HOME/.claude/operator-kit/bin/session-start.sh\" 2>/dev/null || true" } ] }
+    ]
+  }
+}
