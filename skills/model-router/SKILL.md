@@ -41,6 +41,7 @@ Importance test: reversible + cheap -> haiku/sonnet. Touches many files, securit
 ## How to apply
 - **Agent tool:** prefer the kit's agents, whose model is fixed in frontmatter: `scout` (haiku, search/triage), `builder` (sonnet, one task), `reviewer` (sonnet, fresh eyes), `security-reviewer` (opus), `exec-chef` (fable, judgment only). Otherwise always pass `model` (Explore/search -> haiku; general work -> sonnet; Plan/review -> opus). Do not spawn agents when 2-3 direct tool calls do it.
 - **`claude -p` / `ok-eval`:** generation runs on `--gen-model` (plan default); the judge on `--judge-model` (default `sonnet`). Run `claude -p` from an empty temp dir with `--setting-sources project` so neither the project CLAUDE.md nor user plugins/hooks leak into outputs. Iterate with `--n 3`; only the final ship run uses `--n 10`.
+- **Fable latency:** a one-line exec-chef reply took ~13 minutes (2026-11-30). Always spawn Fable in the background and keep working; never block a wave on it.
 - **Fable budget:** Fable runs read-only judgment tasks at `effort: medium` with a strict scope and a short required output. Never max effort, and never a build or coding task, unless the owner asks for it explicitly.
 - **Escalate once:** if a tier-N result fails its check, retry one tier up, then stop and report. Never loop.
 - **Down-shift:** after a plan is made on opus, hand execution to sonnet/haiku.
