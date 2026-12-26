@@ -133,4 +133,15 @@ awake; touch "$t/stub-done"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null; rm -
 bash "$kit/bin/relay.sh" tick "$d" >/dev/null
 ls "$t/la"/*.plist >/dev/null 2>&1 && fail "relay not removed after DONE"
 grep -q "operator/" "$d/.gitignore" || fail ".operator not gitignored"
+# long-chat reminder: counts the last real usage entry, ignores the empty one left by a usage-limit error, silent after compaction
+cs() { echo "{\"transcript_path\":\"$1\"}" | TMPDIR="$t" bash "$kit/bin/chat-size.sh"; }
+big='{"message":{"usage":{"input_tokens":2,"cache_creation_input_tokens":2000,"cache_read_input_tokens":168000,"output_tokens":9}}}'
+none='{"message":{"usage":{"output_tokens_details":null,"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0}}}'
+printf '%s\n%s\n' "$big" "$none" > "$t/long chat.jsonl"; cs "$t/long chat.jsonl" | grep "170K" >/dev/null || fail "long chat not flagged"
+[ -z "$(cs "$t/long chat.jsonl")" ] || fail "long-chat reminder repeats"
+printf '%s\n%s\n' "$big" '{"subtype":"compact_boundary"}' > "$t/compacted.jsonl"; [ -z "$(cs "$t/compacted.jsonl")" ] || fail "compacted chat flagged"
+{ printf '\200\201 broken start\n'; echo "$big"; } > "$t/cut.jsonl"; cs "$t/cut.jsonl" | grep "170K" >/dev/null || fail "log cut mid-character not read"
+# tester gate shows until 3 real people replied
+mkdir -p "$d/docs"; printf -- '- a\n- b\n' > "$d/docs/USERS.md"; CLAUDE_PROJECT_DIR="$d" bash "$kit/bin/session-start.sh" | grep "2 of 3" >/dev/null || fail "tester gate missing"
+echo "- c" >> "$d/docs/USERS.md"; CLAUDE_PROJECT_DIR="$d" bash "$kit/bin/session-start.sh" | grep "Real people" >/dev/null && fail "tester gate stuck"; rm "$d/docs/USERS.md"
 echo "all tests passed"
