@@ -2,7 +2,7 @@
 
 **Every session: read this file first, including "Where we are". After each task, update it.**
 
-Purpose: the workflow kit every project runs on. `/new-idea` judges and scaffolds, `/autopilot` builds. Skills and agents here are SYMLINKED into `~/.claude`, so an edit here is live immediately: run `bash tests/test.sh` after any change to bin/ or install.sh.
+Purpose: the workflow kit every project runs on. The owner types plain sentences; `rules/operator-kit.md` (loaded in every chat) picks the skill: `new-idea` judges and scaffolds, `autopilot` builds. Skills and agents here are SYMLINKED into `~/.claude`, so an edit here is live immediately: run `bash tests/test.sh` after any change to bin/ or install.sh. `rules/operator-kit.md` is COPIED: run `bash install.sh` after editing it.
 
 ## Rules
 - Public repo: no personal data (names beyond the GitHub handle, emails, addresses, project specifics). Personal settings go in `~/.claude/operator-profile.md`; private lessons in `skills/new-idea/LEARNINGS.md` (gitignored).
@@ -14,9 +14,11 @@ Purpose: the workflow kit every project runs on. `/new-idea` judges and scaffold
 - v2 shipped 2026-11-30 (autopilot, routed agents, scaffold, resume hook, ok-eval, symlink install, profile).
 - 2026-11-30: exec-chef moved from fable to opus/high (owner has no Fable credits). Frontmatter `model:` is honored (verified with fable).
 - v3 2026-11-30: zero-question /new-idea, playbooks per project type, NEEDS-YOU.md parking instead of blocking, relay.sh unattended continuation, retro + skill promotion.
+- v4 2026-12-26: no command to type; `area-lead` layer for big milestones; relay sleeps when there is nothing to do and pulls before it runs; `check.sh` Stop hook; product check at every gate; CLAUDE.md size cap and lean-instructions rule. Why: on the first project the relay finished 50 runs and about 41 built nothing, the project's CLAUDE.md grew to 36 KB, and tests stayed green while the product was thin.
 ### Queue (FIFO)
+0. The repeated before-v4 lessons in LEARNINGS.md are now in the skills: delete those rows.
 1. Run BET.md's read on the next real project (first /new-idea after 2026-11-30).
 2. If autopilot's worktree merge step causes friction, write it down in LEARNINGS before changing it.
 3. After the first relay run on a real project, read `.operator/runs/*.log` for denied tools and tune `templates/unattended-tools.txt`.
 ### Bottleneck now
-- Unproven: no project has run through /autopilot yet.
+- Unproven: the area-lead layer. Read it on the next milestone with 6+ tasks: did it cost less main-chat context and need fewer review rounds?

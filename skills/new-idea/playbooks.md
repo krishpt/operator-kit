@@ -13,12 +13,23 @@ Every section: free-tier stack, skills to load (installed unless marked `find:`)
 - Connected services (check the session's tool list; use what is there): Composio for actions in the owner's apps (GitHub, Notion, Sheets, Gmail drafts; sending stays a hard stop), the Artifact tool for shareable demos, milestone reports and pitch pages (quickstart first; private by default), Claude Docs for living documents, Claude in Chrome / Playwright MCP for anything that needs a real browser. Media generators that spend credits (e.g. Higgsfield) are a hard stop: quote the cost in NEEDS-YOU.md first.
 - Long jobs: `run_in_background` for builds/tests over a minute; the kit's relay for multi-day work; built-in `/schedule` only for cloud jobs that need no local files.
 
+## Make it faster or cheaper (any type)
+1. Measure the real workload first: a profiler or flame graph (width = time or memory; wide flat tops are bottlenecks), plus test time, CI time, page weight and agent usage. Never start from "make the code faster".
+2. Rank bottlenecks by measured cost and drop the small ones. Early project: only fix what a user would notice.
+3. One bottleneck per `builder`, with its baseline number in the brief. If it finds nothing, one second pass that assumes a 10x gain exists and tries a different approach (algorithm, caching, batching, skipping the work). It must be free to report that there is none.
+4. Same benchmark 3 times before and after, compare medians, tests still green, revert anything without a clear gain. Report before, after, and exactly what each number covers.
+
+## Facts and rules content (legal, medical, eligibility, prices, news)
+- Primary official source for every claim, with a date. A second, independent fact-check agent gets the full list of wording rules up front, so it finds everything in one round.
+- Quotes: a deterministic script compares each to its page; agents judge only whether the quote supports the claim.
+- Labels are claims: say what the rule does, not what will happen to the reader. A form that writes sentences for a user must have every label say all that its sentence asserts.
+
 ## Web app / SaaS
 - Stack: Next.js (App Router) + TypeScript + Tailwind, Supabase (auth, Postgres with RLS, storage), Vercel hobby, Resend free for email (`react-email` skill), Stripe TEST mode for billing. Vitest + Playwright.
 - Skills: `ui-ux-pro-max` (design system -> DESIGN.md) before the first screen; `impeccable` + `taste-skill` polish/detect at each UI milestone; `playwright-cli` for e2e; `claude-api` if it calls Claude.
 - Milestones (portfolio): M1 the core user journey end to end on fake data; M2 auth + real data + RLS; M3 design system pass + responsive + a11y; M4 email + billing (test mode) + settings; M5 deploy + monitoring (Vercel analytics, error boundary logs) + seed/demo account; M6 data lifecycle (export, delete account), docs, landing page.
 - Verify: `next build && next start` + Playwright journey per milestone; screenshots reviewed by you, not just exit codes.
-- Traps: `next dev` behaves differently from prod here; self-editable fields that grant privileges; RLS off by default on new tables.
+- Traps: local e2e with a real `.env.local` writes to the LIVE database (tag test traffic and exclude it from every count); caps and limits belong in a row trigger, not an RLS count; throttle per person, never globally; `next dev` behaves differently from prod here; self-editable fields that grant privileges; RLS off by default on new tables.
 
 ## Startup / business idea (the product may be a service, not code)
 - First: competitor check + demand evidence (new-idea step 2). The software follows the matching playbook; this section adds the business layer.

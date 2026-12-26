@@ -8,7 +8,7 @@ Built on [nueramator/operator-framework](https://github.com/nueramator/operator-
 
 ```mermaid
 flowchart LR
-  I["/new-idea your idea"] --> T[Classify type<br/>load playbook]
+  I["your idea, in plain words"] --> T[Classify type<br/>load playbook]
   T --> J[Competitor check<br/>IDEA.md verdict]
   J -->|KILL| K[Stop + better idea]
   J -->|BUILD / TEST FIRST| S[Map capabilities<br/>to vetted skills]
@@ -29,7 +29,7 @@ flowchart LR
 ```
 
 ```
-/new-idea <idea>                       (no questions asked)
+your idea, typed in any new chat       (no command, no questions asked)
   1. classify type (web app, startup, game, mobile, dev tool, AI/data, extension,
      automation, content) -> load that playbook; level defaults to portfolio-grade
   2. competitor check -> IDEA.md scorecard -> BUILD / TEST FIRST / KILL
@@ -40,12 +40,13 @@ flowchart LR
   6. /autopilot starts now; relay.sh keeps it going after the session ends
 /autopilot   (never asks; loops until done or the kill line)
   spec milestone -> PLAN.md tasks (Touches / Depends / Check)
-  -> parallel waves of `builder` agents (worktrees) -> `reviewer` on every diff
-  -> milestone gate: tests, CI, real-app check, `security-reviewer`, `exec-chef` product review
+  -> big milestones: one `area-lead` per area, each running its own builders and a reviewer
+  -> smaller ones: parallel waves of `builder` agents (worktrees) -> `reviewer` on every diff
+  -> milestone gate: tests, CI, real-app check, product check as each user type, `security-reviewer`, `exec-chef` product review
   -> commit, push, tag, docs/MILESTONES.md -> next milestone
   -> at the end: retro, README, reusable skills promoted back into this kit
 relay.sh     LaunchAgent every 2h: resumes /autopilot headless with an allowlisted toolset,
-             skips while you are in a session, switches itself off when the roadmap is DONE
+             skips while you are in a session, sleeps when nothing can move, switches itself off when the roadmap is DONE
 ```
 
 Claude decides everything. A short list of **hard stops** (spending money, contacting people, legal commitments, credentials, deleting what it didn't create, moving a kill line, low-confidence irreversible calls) is never asked in chat: each is parked in the project's `NEEDS-YOU.md` with a recommendation, its dependent tasks are marked blocked, and everything else keeps building. You get a notification; answer in the file whenever. Every other choice goes into `DECISIONS.md` with a confidence, so you audit after the fact instead of approving before.
@@ -58,10 +59,12 @@ Claude decides everything. A short list of **hard stops** (spending money, conta
 | `skills/autopilot` | Roadmap -> milestones built by parallel subagents, reviewed and gated; resumes from files |
 | `skills/operator-loop` | The evidence loop: BET template, fresh-eyes review, one-move decisions |
 | `skills/model-router` | Cheapest model + effort that does the job ("kitchen brigade": opus at high effort decides, opus architects and secures, sonnet builds, haiku preps; fable optional) |
-| `agents/` | `scout` (haiku), `builder` (sonnet), `reviewer` (sonnet), `security-reviewer` (opus), `exec-chef` (opus, high effort). Model fixed in frontmatter, so routing happens by picking the agent |
+| `rules/operator-kit.md` | Loaded in every chat: turns a plain sentence into the right workflow |
+| `agents/` | `scout` (haiku), `builder` (sonnet), `area-lead` (sonnet), `reviewer` (sonnet), `security-reviewer` (opus), `exec-chef` (opus, high effort). Model fixed in frontmatter, so routing happens by picking the agent |
 | `bin/scaffold.sh` | One-command project skeleton, private repo included |
 | `bin/relay.sh` | `start/stop/status <dir>`: unattended continuation via a LaunchAgent, allowlisted tools only (`templates/unattended-tools.txt`) |
-| `bin/session-start.sh` | SessionStart hook: every new chat opens with "Where we are", open tasks and git state |
+| `bin/session-start.sh` | SessionStart hook: every new chat opens with open tasks, parked items and git state |
+| `bin/check-done.sh` | Stop hook: Claude cannot end a turn while the project's `check.sh` fails (3 tries, then it tells you) |
 | `bin/ok-eval` | Rubric evals on your Claude plan (`claude -p`, no API key), hardened per `docs/eval-hardening.md` |
 | `templates/` | CLAUDE.md, BET, IDEA, ROADMAP, PLAN, DECISIONS, CI, operator profile |
 
@@ -73,7 +76,7 @@ Personal settings (name, projects folder, hard stops, hosting defaults) live in 
 git clone https://github.com/krishpt/operator-kit && cd operator-kit && bash install.sh
 ```
 
-Symlinks the skills and agents into `~/.claude`, so edits in the repo are live. Existing copies are moved to `~/.claude/backups/` first. Then edit `~/.claude/operator-profile.md` and run `/new-idea <your idea>`.
+Symlinks the skills and agents into `~/.claude`, so edits in the repo are live. Existing copies are moved to `~/.claude/backups/` first. Then edit `~/.claude/operator-profile.md` and type your idea in a new Claude Code chat.
 
 Tests: `bash tests/test.sh` (offline).
 

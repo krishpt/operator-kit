@@ -1,11 +1,12 @@
 ---
 name: new-idea
-description: The master workflow for ANY idea - startup, web app, game, mobile app, dev tool, AI/data product, extension, automation, or document. One message with the idea is all the owner types. Judges it, picks the playbook for its type, finds and installs the right skills, scaffolds the project (git, private repo, CI, resume hook), freezes the bet, then builds it through /autopilot and keeps going unattended via the relay. Use whenever the owner says "I have an idea", "build/make/start/launch X", or runs /new-idea.
+description: The master workflow for ANY idea - startup, web app, game, mobile app, dev tool, AI/data product, extension, automation, or document. One message with the idea is all the owner types. Judges it, picks the playbook for its type, finds and installs the right skills, scaffolds the project (git, private repo, CI, resume hook), freezes the bet, then builds it through /autopilot and keeps going unattended via the relay. Use whenever the owner gives an idea for something to build, or says "build/make/start/launch X".
+user-invocable: false
 ---
 
 # New idea -> built project (zero questions)
 
-**Start:** read `~/.claude/operator-profile.md` (owner, constraints, hard stops, defaults) and `~/.claude/skills/new-idea/LEARNINGS.md`; apply both. Invoke `model-router` before any subagent. **The owner types the idea and nothing else.** Never ask a question; every judgment call is decided, logged in `DECISIONS.md` with a confidence, and the run continues. Hard stops are parked in `NEEDS-YOU.md` (never block on them) and work continues on whatever they do not block.
+**Start:** read `~/.claude/operator-profile.md` (owner, constraints, hard stops, defaults) and `~/.claude/skills/new-idea/LEARNINGS.md`; apply both. Invoke `model-router` before any subagent. **The owner types the idea and nothing else.** If they named a notes file, read it first: it outranks your assumptions. Never ask a question; every judgment call is decided, logged in `DECISIONS.md` with a confidence, and the run continues. Hard stops are parked in `NEEDS-YOU.md` (never block on them) and work continues on whatever they do not block.
 
 ## 1. Read the idea (5 minutes)
 - **Type:** classify it into one or more playbook sections in `playbooks.md` (web app, startup/business, game, mobile, dev tool, AI/data, extension, automation, content). Read only those sections.
@@ -29,7 +30,7 @@ description: The master workflow for ANY idea - startup, web app, game, mobile a
 
 ## 5. Bet and roadmap
 1. Invoke `operator-loop` and fill BET.md verbatim from its template (metric, sample size, kill line before any build; kill lines need n where a false kill is <15%). One `reviewer` pass on BET.md.
-2. `docs/ROADMAP.md`: milestones from the playbook skeleton, sized to the level (demand test 3; portfolio 5-8 ending in a live, public-facing deploy where the type allows), riskiest assumption first, each with a success test and a kill criterion.
+2. `docs/ROADMAP.md`: milestones from the playbook skeleton, sized to the level (demand test 3; portfolio 5-8 ending in a live, public-facing deploy where the type allows), shortest path to the BET read first (not 6 milestones deep), then riskiest assumption, each with a success test and a kill criterion.
 3. One `exec-chef` read (opus, effort high, 300 words) of IDEA.md + BET.md + ROADMAP.md: ship/kill/reshape. Apply it, log it.
 
 ## 6. Build, and keep building

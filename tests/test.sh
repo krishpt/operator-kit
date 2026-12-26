@@ -10,7 +10,8 @@ mkdir -p "$t/c/skills/new-idea"; echo "old" > "$t/c/skills/new-idea/SKILL.md"; e
 cp -R "$kit" "$t/kit"; rm -f "$t/kit/skills/new-idea/LEARNINGS.md"
 CLAUDE_HOME="$t/c" HOME="$t" bash "$t/kit/install.sh" >/dev/null
 [ -L "$t/c/skills/autopilot" ] || fail "autopilot not linked"
-[ -L "$t/c/agents/builder.md" ] || fail "builder agent not linked"
+[ -L "$t/c/agents/builder.md" ] && [ -L "$t/c/agents/area-lead.md" ] || fail "agents not linked"
+[ -f "$t/c/rules/operator-kit.md" ] && [ ! -L "$t/c/rules/operator-kit.md" ] || fail "always-on rules not copied"
 grep -q lesson-x "$t/c/skills/new-idea/LEARNINGS.md" || fail "LEARNINGS lost on install"
 ls "$t/c/backups"/operator-kit-*/new-idea/SKILL.md >/dev/null || fail "old copy not backed up"
 [ -f "$t/c/operator-profile.md" ] || fail "profile not created"
@@ -41,11 +42,23 @@ OK_PROJECTS_DIR="$t/p" HOME="$t" bash "$kit/bin/scaffold.sh" demo-app --no-githu
 # resume hook prints Where we are + open tasks
 echo "- [ ] T1 | do x | Touches: a | Depends: - | Check: true | Agent: builder" >> "$d/PLAN.md"
 out=$(CLAUDE_PROJECT_DIR="$d" bash "$kit/bin/session-start.sh")
-grep -q "Where we are" <<<"$out" || fail "hook missing Where we are"
+grep -q "Milestone: M1" <<<"$out" && fail "hook repeats CLAUDE.md, which is already loaded"
+grep -q "is loaded into this chat" <<<"$out" && fail "size warning on a small CLAUDE.md"
+cp "$d/CLAUDE.md" "$t/claude.bak"; head -c 12000 /dev/zero | tr '\0' 'x' >> "$d/CLAUDE.md"
+out2=$(CLAUDE_PROJECT_DIR="$d" bash "$kit/bin/session-start.sh"); grep -q "docs/LOG.md" <<<"$out2" || fail "no warning on a bloated CLAUDE.md"
+cp "$t/claude.bak" "$d/CLAUDE.md"
 grep -q "T1 | do x" <<<"$out" || fail "hook missing open task"
-grep -q "## Rules" <<<"$out" && fail "hook printed past Where we are"
 [ -z "$(CLAUDE_PROJECT_DIR="$t" bash "$kit/bin/session-start.sh")" ] || fail "hook noisy outside a project"
 
+# check-done: silent without check.sh, blocks 3 times on failure, then tells the owner; skips while agents run or nothing changed
+cd_() { echo "$1" | CLAUDE_PROJECT_DIR="$d" bash "$kit/bin/check-done.sh" 2>"$t/err"; }
+cd_ '{}' || fail "check-done blocked without check.sh"
+printf 'echo run >> "%s/runs"\n[ -f ok ] || { echo "No such file"; exit 1; }\n' "$t" > "$d/check.sh"
+cd_ '{"background_tasks":[{"type":"subagent"}]}' || fail "check-done blocked while agents work"
+for i in 1 2 3; do rc=0; o=$(cd_ '{}') || rc=$?; [ $rc = 2 ] && [ -n "$o" ] || fail "failing check did not block (try $i)"; done
+cd_ '{}' | grep -q "not finished" || fail "check-done never gives up"
+touch "$d/ok"; cd_ '{}' || fail "passing check blocked"; n=$(wc -l < "$t/runs"); cd_ '{}'; [ "$(wc -l < "$t/runs")" = "$n" ] || fail "check re-ran with nothing changed"
+rm "$d/ok" "$d/check.sh"
 # ok-eval (stub): 3 criteria, stub passes 1st and 3rd -> 0.667; INCOMPLETE on bad cases
 cd "$t"; printf 'Do: {input}\n' > g.md; printf -- '- a\n- b\n- c\n' > r.md
 printf '{"id":"1","input":"x"}\n{"id":"2","input":"y"}\n{"id":"3","input":"z"}\n' > c.jsonl
@@ -60,6 +73,8 @@ mkdir -p "$t/bin"; cat > "$t/bin/claude" <<STUB
 echo "\$@" > "$t/claude-args"
 [ -f "$t/stub-sleep" ] && sleep 2
 [ -f "$t/stub-done" ] && printf 'all milestones shipped\nROADMAP DONE\n\n'
+[ -f "$t/stub-idle" ] && { echo note >> PLAN.md; echo "NOTHING TO DO"; }
+[ -f "$t/stub-fail" ] && { echo "hit your 5-hour limit"; exit 1; }
 [ -f "$t/stub-notdone" ] && echo "M2 next, not ROADMAP DONE"
 exit 0
 STUB
@@ -73,22 +88,39 @@ echo interactive > "$d/.operator/lock"; bash "$kit/bin/relay.sh" tick "$d" | gre
 rm "$d/.operator/lock"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null
 grep -q -- "--allowedTools Read,Edit" "$t/claude-args" || fail "relay did not pass the allowlist"
 grep -q -- "--setting-sources user" "$t/claude-args" || fail "relay loads project settings"
-grep -q -- "Write(.operator/\*\*)" "$t/claude-args" || fail "relay lets a run edit its own state"
-grep -q -- "Write(~/.claude/\*\*)" "$t/claude-args" || fail "relay lets a run edit its allowlist or user settings"
+grep -q -- "Edit(.operator/\*\*)" "$t/claude-args" || fail "relay lets a run edit its own state"
+grep -q -- "Edit(~/.claude/\*\*)" "$t/claude-args" || fail "relay lets a run edit its allowlist or user settings"
 grep -q "git push origin:\*" "$t/rc"/*/tools.txt && fail "prefix push allowed"
 grep -q -- "dangerously" "$t/claude-args" && fail "relay skipped permissions"
 [ -f "$d/.operator/lock" ] && fail "relay left its lock"
+# nothing changed since a run that did nothing: skip without starting claude; wake when the owner answers
+rm -f "$t/claude-args"; bash "$kit/bin/relay.sh" tick "$d" | grep -q "skip: nothing changed" || fail "relay paid for a run with nothing to do"
+[ -f "$t/claude-args" ] && fail "idle tick started claude"; [ -f "$d/.operator/lock" ] && fail "idle tick left its lock"
+echo "answer: yes" >> "$d/NEEDS-YOU.md"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null; [ -f "$t/claude-args" ] || fail "relay slept through an owner answer"
+rm -f "$d/.operator/IDLE" "$t/claude-args"; touch "$t/stub-idle"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null; rm -f "$t/stub-idle"
+[ -f "$d/.operator/IDLE" ] || fail "NOTHING TO DO not recorded"
+touch -t 202001010000 "$d/.operator/IDLE"; rm -f "$t/claude-args"; touch "$t/stub-fail"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null || true; rm -f "$t/stub-fail"
+[ -f "$t/claude-args" ] || fail "relay never wakes after a week"; [ -f "$d/.operator/IDLE" ] && fail "a usage-limit failure was recorded as idle"
+# pulls commits pushed from elsewhere before it runs; a conflict is left untouched
+git -C "$d" add -A; git -C "$d" -c user.name=t -c user.email=t@t commit -qm wip; git init -q --bare "$t/o.git"; git -C "$d" remote add origin "$t/o.git"; git -C "$d" push -qu origin main
+git clone -q -b main "$t/o.git" "$t/other"; echo hi > "$t/other/new.txt"; git -C "$t/other" add -A; git -C "$t/other" -c user.name=t -c user.email=t@t commit -qm remote; git -C "$t/other" push -q
+bash "$kit/bin/relay.sh" tick "$d" >/dev/null; [ -f "$d/new.txt" ] || fail "relay did not pull"
+git -C "$d" config user.name t; git -C "$d" config user.email t@t
+echo A > "$t/other/new.txt"; git -C "$t/other" -c user.name=t -c user.email=t@t commit -qam A; git -C "$t/other" push -q
+echo B > "$d/new.txt"; git -C "$d" commit -qam B; out2=$(bash "$kit/bin/relay.sh" tick "$d"); grep -q "sync: conflict" <<<"$out2" || fail "conflict not reported"
+[ "$(cat "$d/new.txt")" = B ] && [ -z "$(git -C "$d" status --porcelain)" ] || fail "conflict damaged the working tree"
 # an interactive session taking the lock mid-run keeps it
-touch "$t/stub-sleep"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null & tp=$!
+awake() { rm -f "$d/.operator/IDLE"; }
+awake; touch "$t/stub-sleep"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null & tp=$!
 sleep 1; echo interactive > "$d/.operator/lock"; wait $tp; rm -f "$t/stub-sleep"
 [ "$(cat "$d/.operator/lock" 2>/dev/null)" = interactive ] || fail "relay deleted an interactive lock"
 rm "$d/.operator/lock"
 # yield kills a running relay run and frees the lock
-touch "$t/stub-sleep"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null & tp=$!
+awake; touch "$t/stub-sleep"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null & tp=$!
 sleep 1; bash "$kit/bin/relay.sh" yield "$d" | grep -q "stopped relay run" || fail "yield found no relay run"
 wait $tp || true; rm -f "$t/stub-sleep"; [ -f "$d/.operator/lock" ] && fail "lock left after yield"
 # prose mentioning the marker must not end the relay
-touch "$t/stub-notdone"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null; rm -f "$t/stub-notdone"
+awake; touch "$t/stub-notdone"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null; rm -f "$t/stub-notdone"
 [ -f "$d/.operator/DONE" ] && fail "prose mention ended the relay"
 # a stale relay lock naming a non-claude pid is cleared, not killed
 echo "relay $$" > "$d/.operator/lock"; bash "$kit/bin/relay.sh" yield "$d" | grep -q "stale" || fail "yield would kill a non-claude pid"
@@ -96,7 +128,7 @@ echo "relay $$" > "$d/.operator/lock"; bash "$kit/bin/relay.sh" yield "$d" | gre
 mv "$t/rc" "$t/rc.bak"; bash "$kit/bin/relay.sh" tick "$d" 2>/dev/null && fail "tick ran without allowlist"
 [ -f "$d/.operator/lock" ] && fail "lock left after failed tick"; mv "$t/rc.bak" "$t/rc"
 # ROADMAP DONE in the output -> DONE marker -> next tick removes the relay
-touch "$t/stub-done"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null; rm -f "$t/stub-done"
+awake; touch "$t/stub-done"; bash "$kit/bin/relay.sh" tick "$d" >/dev/null; rm -f "$t/stub-done"
 [ -f "$d/.operator/DONE" ] || fail "ROADMAP DONE not detected"
 bash "$kit/bin/relay.sh" tick "$d" >/dev/null
 ls "$t/la"/*.plist >/dev/null 2>&1 && fail "relay not removed after DONE"

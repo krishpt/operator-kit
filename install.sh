@@ -3,7 +3,7 @@
 # Re-run safely: existing links are refreshed; an existing real copy is moved to ~/.claude/backups first.
 set -euo pipefail
 kit=$(cd "$(dirname "$0")" && pwd -P); c="${CLAUDE_HOME:-$HOME/.claude}"
-mkdir -p "$c/skills" "$c/agents"
+mkdir -p "$c/skills" "$c/agents" "$c/rules"
 backup="$c/backups/operator-kit-$(date +%Y%m%d-%H%M%S)"
 link() {
   local src=$1 dst=$2
@@ -22,8 +22,12 @@ link() {
 link "$kit" "$c/operator-kit"
 for s in "$kit"/skills/*/; do link "${s%/}" "$c/skills/$(basename "$s")"; done
 for a in "$kit"/agents/*.md; do link "$a" "$c/agents/$(basename "$a")"; done
+# Copied, not linked, so it always loads. Re-run this script after editing it.
+r="$c/rules/operator-kit.md"
+if [ -f "$r" ] && ! cmp -s "$kit/rules/operator-kit.md" "$r"; then mkdir -p "$backup"; cp "$r" "$backup/"; fi
+cp "$kit/rules/operator-kit.md" "$r"
 [ -f "$kit/skills/new-idea/LEARNINGS.md" ] || cp "$kit/templates/LEARNINGS.md" "$kit/skills/new-idea/LEARNINGS.md"
 [ -f "$c/operator-profile.md" ] || { cp "$kit/templates/operator-profile.md" "$c/operator-profile.md"; echo "created $c/operator-profile.md - edit it"; }
 mkdir -p "$HOME/.local/bin"; link "$kit/bin/ok-eval" "$HOME/.local/bin/ok-eval"
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "add ~/.local/bin to PATH so skills can call ok-eval";; esac
-echo "done. In Claude Code: /new-idea <idea>  ->  /autopilot"
+echo "done. Open a new Claude Code chat and type your idea."

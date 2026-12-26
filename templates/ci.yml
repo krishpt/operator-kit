@@ -18,4 +18,6 @@ jobs:
           elif [ -f pyproject.toml ] || [ -f requirements.txt ]; then
             if [ -f requirements.txt ]; then pip install -q -r requirements.txt; else pip install -q -e .; fi
             pip install -q pytest && pytest -q
+          elif find . -mindepth 2 -maxdepth 3 \( -name package.json -o -name pyproject.toml \) -not -path '*/node_modules/*' | grep -q .; then
+            echo "The app is in a subfolder: add a root test.sh that tests it, or CI checks nothing." >&2; exit 1
           else echo "no tests yet"; fi

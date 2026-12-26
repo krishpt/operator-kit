@@ -32,6 +32,7 @@ Claude cannot change its own chat model or effort; only the owner can (`/model`,
 |---|---|---|---|
 | Executive chef | `opus`, effort high (the `exec-chef` agent) | Ideas, the bet, kill/ship/pivot calls, final launch review, anything expensive to reverse, problems opus failed twice | Routine work |
 | Chef de cuisine | `opus` | Architecture, plans, tricky debugging, security review, high-end judgment; writes the ticket the line cooks execute | Bulk typing |
+| Sous chef | `sonnet` (the `area-lead` agent) | One area of a big milestone: runs its own builders and scouts, gets the diff reviewed, returns one report | Work under 6 tasks |
 | Line cook | `sonnet` | Default: code, tests, edits, skill drafts, rubric judges, research synthesis | Strategy calls |
 | Prep cook | `haiku` | Mise en place: search, file triage, formatting, skimming, first-pass code review, log summaries, flagging what to escalate | Final verdicts, edits to shipped code |
 
@@ -39,11 +40,12 @@ Flow: **prep skims -> line cook cooks -> chef de cuisine reviews only what prep 
 Importance test: reversible + cheap -> haiku/sonnet. Touches many files, security or money -> opus. Changes the bet or ships to a real customer -> exec-chef (opus, high).
 
 ## How to apply
-- **Agent tool:** prefer the kit's agents, whose model is fixed in frontmatter: `scout` (haiku, search/triage), `builder` (sonnet, one task), `reviewer` (sonnet, fresh eyes), `security-reviewer` (opus), `exec-chef` (opus at high effort, judgment only). Otherwise always pass `model` (Explore/search -> haiku; general work -> sonnet; Plan/review -> opus). Do not spawn agents when 2-3 direct tool calls do it.
+- **Agent tool:** prefer the kit's agents, whose model is fixed in frontmatter: `scout` (haiku, search/triage), `builder` (sonnet, one task), `area-lead` (sonnet, one area of a big milestone), `reviewer` (sonnet, fresh eyes), `security-reviewer` (opus), `exec-chef` (opus at high effort, judgment only). Otherwise always pass `model` (Explore/search -> haiku; general work -> sonnet; Plan/review -> opus). Do not spawn agents when 2-3 direct tool calls do it.
 - **`claude -p` / `ok-eval`:** generation runs on `--gen-model` (plan default); the judge on `--judge-model` (default `sonnet`). Run `claude -p` from an empty temp dir with `--setting-sources project` so neither the project CLAUDE.md nor user plugins/hooks leak into outputs. Iterate with `--n 3`; only the final ship run uses `--n 10`.
 - **Top tier budget:** exec-chef runs read-only judgment at `effort: high` with a strict scope and a 300-word output, a handful of times per project (plan read, milestone-1 spec, pre-user product review, ship/kill). Never `max`, never builds. Fable is used only if the profile lists it; it was ~13 min per reply when tested, so spawn it in the background.
 - **Escalate once:** if a tier-N result fails its check, retry one tier up, then stop and report. Never loop.
 - **Down-shift:** after a plan is made on opus, hand execution to sonnet/haiku.
+- **Scripts before agents:** if a script can check it (quotes match the source, links work, lengths, counts), write the script. One checked 61 quotes in 3 minutes; an agent took 5 hours. Agents are for judgment.
 - **Batch and cache:** one call over many items beats many calls; do not re-ask what is already in context.
 - **Report** model choice in one line when it was non-obvious ("graded on sonnet, final ship run on default").
 
