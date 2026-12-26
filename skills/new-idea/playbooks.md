@@ -27,7 +27,7 @@ Every section: free-tier stack, skills to load (installed unless marked `find:`)
 ## Web app / SaaS
 - Stack: Next.js (App Router) + TypeScript + Tailwind, Supabase (auth, Postgres with RLS, storage), Vercel hobby, Resend free for email (`react-email` skill), Stripe TEST mode for billing. Vitest + Playwright.
 - Skills: `ui-ux-pro-max` (design system -> DESIGN.md) before the first screen; `impeccable` + `taste-skill` polish/detect at each UI milestone; `playwright-cli` for e2e; `claude-api` if it calls Claude.
-- Milestones (portfolio): M1 the core user journey end to end on fake data; M2 auth + real data + RLS; M3 design system pass + responsive + a11y; M4 email + billing (test mode) + settings; M5 deploy + monitoring (Vercel analytics, error boundary logs) + seed/demo account; M6 data lifecycle (export, delete account), docs, landing page.
+- Milestones (portfolio): M1 the core user journey end to end on fake data; M2 real data, plus auth + RLS only if the core journey cannot work without a saved account (else skip auth and every later step that needs it); M3 design system pass + responsive + a11y; M4 email + billing (test mode) + settings; M5 deploy + monitoring (Vercel analytics, error boundary logs) + seed/demo account; M6 data lifecycle (export, delete account), docs, landing page.
 - Verify: `next build && next start` + Playwright journey per milestone; screenshots reviewed by you, not just exit codes.
 - Traps: local e2e with a real `.env.local` writes to the LIVE database (tag test traffic and exclude it from every count); caps and limits belong in a row trigger, not an RLS count; throttle per person, never globally; `next dev` behaves differently from prod here; self-editable fields that grant privileges; RLS off by default on new tables.
 

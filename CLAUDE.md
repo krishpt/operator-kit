@@ -15,6 +15,7 @@ Purpose: the workflow kit every project runs on. The owner types plain sentences
 - 2026-11-30: exec-chef moved from fable to opus/high (owner has no Fable credits). Frontmatter `model:` is honored (verified with fable).
 - v3 2026-11-30: zero-question /new-idea, playbooks per project type, NEEDS-YOU.md parking instead of blocking, relay.sh unattended continuation, retro + skill promotion.
 - v4 2026-12-26: no command to type; `area-lead` layer for big milestones; relay sleeps when there is nothing to do and pulls before it runs; `check.sh` Stop hook; product check at every gate; CLAUDE.md size cap and lean-instructions rule. Why: on the first project the relay finished 50 runs and about 41 built nothing, the project's CLAUDE.md grew to 36 KB, and tests stayed green while the product was thin.
+- v4.1 2026-12-26: measured the first full project. One long main chat was about 65% of usage, subagents 24%, the relay 11% (over half of that on empty runs). Added: chat-size rule, start-folder rule, first look at milestone 1, no accounts by default.
 ### Queue (FIFO)
 0. The repeated before-v4 lessons in LEARNINGS.md are now in the skills: delete those rows.
 1. Run BET.md's read on the next real project (first /new-idea after 2026-11-30).

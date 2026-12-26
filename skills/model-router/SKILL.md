@@ -27,6 +27,8 @@ Rules: cheapest model first, then the lowest effort that works; escalate ONE dia
 ## Switching the main chat
 Claude cannot change its own chat model or effort; only the owner can (`/model`, `/effort`). When the next stretch of work clearly fits a different tier, Claude says so in one line with the exact command, e.g. "Next is routine edits: `/model sonnet` and `/effort medium` would save usage." Do this at natural breaks, not every turn; if the owner says usage is running low, recommend `sonnet` + `medium` and delegate heavy work to subagents at lower tiers.
 
+**Chat size matters as much as model.** Each call re-reads the whole chat. On one measured project a single long chat was about 65% of all usage, most of it re-reading, while 160 subagents were about 24%. Keep the auto-compact window near 200K (`/autocompact 200k`; below about 150K, re-reading files eats the saving), and suggest `/clear` at the end of a milestone once state is in files. Read long logs and many pages through a `scout`, never here.
+
 ## The kitchen brigade (who does what)
 | Role | Model | Owns | Never does |
 |---|---|---|---|
