@@ -16,6 +16,12 @@ grep -q lesson-x "$t/c/skills/new-idea/LEARNINGS.md" || fail "LEARNINGS lost on 
 ls "$t/c/backups"/operator-kit-*/new-idea/SKILL.md >/dev/null || fail "old copy not backed up"
 [ -f "$t/c/operator-profile.md" ] || fail "profile not created"
 CLAUDE_HOME="$t/c" HOME="$t" bash "$t/kit/install.sh" >/dev/null || fail "re-install not idempotent"
+# user-level hooks: added once, other settings and hooks kept, re-run changes nothing
+hs="$t/c/settings.json"; for h in chat-size check-ran delegate; do [ "$(grep -c "bin/$h.sh" "$hs")" = 1 ] || fail "hook $h not added once"; done
+echo '{"keep": "caf\u00e9", "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "mine"}]}]}}' > "$hs"
+CLAUDE_HOME="$t/c" HOME="$t" bash "$t/kit/install.sh" >/dev/null; cp "$hs" "$t/hs1"; CLAUDE_HOME="$t/c" HOME="$t" bash "$t/kit/install.sh" >/dev/null
+cmp -s "$hs" "$t/hs1" || fail "re-install changed settings.json"; grep -q '"mine"' "$hs" && grep -q "café" "$hs" && grep -q "bin/delegate.sh" "$hs" || fail "install lost the owner's settings"
+echo '{broken' > "$hs"; CLAUDE_HOME="$t/c" HOME="$t" bash "$t/kit/install.sh" >/dev/null 2>&1 && fail "broken settings.json not reported"; [ "$(cat "$hs")" = "{broken" ] || fail "broken settings.json overwritten"; echo '{}' > "$hs"
 
 # scaffold: refuses bad slugs and existing dirs, creates the full skeleton
 OK_PROJECTS_DIR="$t/p" HOME="$t" bash "$kit/bin/scaffold.sh" "Bad Slug" --no-github 2>/dev/null && fail "bad slug accepted"
@@ -144,4 +150,30 @@ printf '%s\n%s\n' "$big" '{"subtype":"compact_boundary"}' > "$t/compacted.jsonl"
 # tester gate shows until 3 real people replied
 mkdir -p "$d/docs"; printf -- '- a\n- b\n' > "$d/docs/USERS.md"; CLAUDE_PROJECT_DIR="$d" bash "$kit/bin/session-start.sh" | grep "2 of 3" >/dev/null || fail "tester gate missing"
 echo "- c" >> "$d/docs/USERS.md"; CLAUDE_PROJECT_DIR="$d" bash "$kit/bin/session-start.sh" | grep "Real people" >/dev/null && fail "tester gate stuck"; rm "$d/docs/USERS.md"
+# check-ran: code that was changed but never run is sent back, once per edit and 3 times at most
+E() { echo "{\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"$1\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/p/$2\"}}]}}"; }
+U() { echo "{\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"u\",\"name\":\"$1\",\"input\":{\"$2\":\"$3\"}}]}}"; }
+cr() { echo "{\"transcript_path\":\"$t/cr.jsonl\"${1:-}}" | TMPDIR="$t" bash "$kit/bin/check-ran.sh"; }
+E e1 app.tsx > "$t/cr.jsonl"; cr | grep '"block"' >/dev/null || fail "unrun code accepted"; [ -z "$(cr)" ] || fail "same edit sent back twice"
+for i in 2 3; do E e$i app.tsx >> "$t/cr.jsonl"; cr | grep '"block"' >/dev/null || fail "edit $i accepted unrun"; done
+E e4 app.tsx >> "$t/cr.jsonl"; [ -z "$(cr)" ] || fail "no 3-round cap"
+U Bash command "npm test" >> "$t/cr.jsonl"; [ -z "$(cr)" ] || fail "code that was run got sent back"
+E e5 app.tsx >> "$t/cr.jsonl"; [ -z "$(cr ',"background_tasks":[{"type":"subagent"}]')" ] || fail "sent back while helpers were working"; cr | grep '"block"' >/dev/null || fail "cap not reset by a check"
+U Agent subagent_type reviewer >> "$t/cr.jsonl"; [ -z "$(cr)" ] || fail "reviewed work sent back"
+U Agent subagent_type builder >> "$t/cr.jsonl"; cr | grep "builder" >/dev/null || fail "unreviewed builder work accepted"
+E d1 notes.md > "$t/cr.jsonl"; U Bash command "git status" >> "$t/cr.jsonl"; [ -z "$(cr)" ] || fail "a text file was treated as code"
+E e6 app.py > "$t/cr.jsonl"; U Bash command "git commit -m x" >> "$t/cr.jsonl"; cr | grep "app.py" >/dev/null || fail "a commit counted as a check"
+# delegate: the main chat hands off after 3 code files; helpers and text files are free; a new request resets; never a dead end
+dg() { echo "{\"session_id\":\"s1\",\"prompt_id\":\"$1\",\"tool_input\":{\"file_path\":\"/p/$2\"}${3:-}}" | TMPDIR="$t" bash "$kit/bin/delegate.sh"; }
+for i in 1 2 3; do [ -z "$(dg p1 f$i.tsx)" ] || fail "main chat stopped too early"; done
+[ -z "$(dg p1 f1.tsx)" ] || fail "re-editing a file counted twice"; [ -z "$(dg p1 notes.md)" ] || fail "a text file counted as code"
+[ -z "$(dg p1 f4.tsx ',"agent_id":"a1","agent_type":"builder"')" ] || fail "a helper was stopped"
+dg p1 f4.tsx | grep '"deny"' >/dev/null || fail "main chat was not told to hand off"
+dg p1 f4.tsx >/dev/null; dg p1 f4.tsx >/dev/null; [ -z "$(dg p1 f4.tsx)" ] || fail "delegate never lets go"
+[ -z "$(dg p2 f9.tsx)" ] || fail "a new request did not reset the count"
+# slop-check: flags a page full of signs, passes a plain one
+mkdir -p "$t/bad" "$t/plain"
+echo '<p class="eyebrow">New</p><h1>Taxes. No guessing.</h1><div class="ticker"></div><span>01</span>' > "$t/bad/i.html"
+printf 'body { background: #ffffff }\n' > "$t/plain/a.css"; echo '<h1>Save money on property taxes</h1>' > "$t/plain/i.html"
+bash "$kit/bin/slop-check.sh" "$t/bad" >/dev/null && fail "AI-looking page passed"; bash "$kit/bin/slop-check.sh" "$t/plain" >/dev/null || fail "plain page flagged"
 echo "all tests passed"

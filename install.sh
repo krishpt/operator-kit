@@ -28,6 +28,30 @@ if [ -f "$r" ] && ! cmp -s "$kit/rules/operator-kit.md" "$r"; then mkdir -p "$ba
 cp "$kit/rules/operator-kit.md" "$r"
 [ -f "$kit/skills/new-idea/LEARNINGS.md" ] || cp "$kit/templates/LEARNINGS.md" "$kit/skills/new-idea/LEARNINGS.md"
 [ -f "$c/operator-profile.md" ] || { cp "$kit/templates/operator-profile.md" "$c/operator-profile.md"; echo "created $c/operator-profile.md - edit it"; }
+# Hooks that must work in every project live in the user's settings.json. Only the kit's own entries are touched.
+if command -v python3 >/dev/null 2>&1; then
+  python3 - "$c/settings.json" "$kit" "$backup" <<'PY'
+import json, os, shutil, sys
+path, kit, backup = sys.argv[1:]
+try: s = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+except ValueError: sys.exit("settings.json is not valid JSON: the kit's hooks were not added. Fix it and re-run install.sh.")
+before = json.dumps(s, sort_keys=True); hooks = s.setdefault("hooks", {})
+for event, script, matcher in (("UserPromptSubmit", "chat-size.sh", None), ("Stop", "check-ran.sh", None),
+                               ("PreToolUse", "delegate.sh", "Edit|Write|MultiEdit|NotebookEdit")):
+    ev = hooks.setdefault(event, [])
+    for g in ev: g["hooks"] = [h for h in g.get("hooks", []) if "operator-kit/bin/" + script not in h.get("command", "")]
+    ev[:] = [g for g in ev if g["hooks"]]
+    if os.path.exists(os.path.join(kit, "bin", script)):
+        g = {"hooks": [{"type": "command", "command": 'bash "$HOME/.claude/operator-kit/bin/%s" 2>/dev/null || true' % script, "timeout": 20}]}
+        ev.append({"matcher": matcher, **g} if matcher else g)
+    if not ev: del hooks[event]
+if not hooks: del s["hooks"]
+if json.dumps(s, sort_keys=True) != before:
+    if os.path.exists(path): os.makedirs(backup, exist_ok=True); shutil.copy(path, backup)
+    with open(path, "w", encoding="utf-8") as f: f.write(json.dumps(s, indent=2, ensure_ascii=False) + "\n")
+    print("hooks on in every project: long-chat reminder, unrun-code check, team hand-off")
+PY
+else echo "python3 is missing, so the kit's hooks were not added"; fi
 mkdir -p "$HOME/.local/bin"; link "$kit/bin/ok-eval" "$HOME/.local/bin/ok-eval"
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "add ~/.local/bin to PATH so skills can call ok-eval";; esac
 echo "done. Open a new Claude Code chat and type your idea."

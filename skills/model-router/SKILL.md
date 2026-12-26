@@ -34,7 +34,7 @@ Claude cannot change its own chat model or effort; only the owner can (`/model`,
 |---|---|---|---|
 | Executive chef | `opus`, effort high (the `exec-chef` agent) | Ideas, the bet, kill/ship/pivot calls, final launch review, anything expensive to reverse, problems opus failed twice | Routine work |
 | Chef de cuisine | `opus` | Architecture, plans, tricky debugging, security review, high-end judgment; writes the ticket the line cooks execute | Bulk typing |
-| Sous chef | `sonnet` (the `area-lead` agent) | One area of a big milestone: runs its own builders and scouts, gets the diff reviewed, returns one report | Work under 6 tasks |
+| Sous chef | `sonnet` (the `area-lead` agent) | One area of a big milestone: runs its own builders and scouts, gets the diff reviewed, returns one report | Work in one area with up to 3 code files |
 | Line cook | `sonnet` | Default: code, tests, edits, skill drafts, rubric judges, research synthesis | Strategy calls |
 | Prep cook | `haiku` | Mise en place: search, file triage, formatting, skimming, first-pass code review, log summaries, flagging what to escalate | Final verdicts, edits to shipped code |
 

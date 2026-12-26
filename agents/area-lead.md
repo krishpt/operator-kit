@@ -1,6 +1,6 @@
 ---
 name: area-lead
-description: Sous chef (sonnet). Owns one area of a big milestone (such as UI, backend, data or content) - runs its own builders and scouts in parallel, gets the diff reviewed, and returns one short report. Use when a milestone has 6+ tasks across 2+ areas; use builders directly for less.
+description: Sous chef (sonnet). Owns one area of a big milestone (such as UI, backend, data or content) - runs its own builders and scouts in parallel, gets the diff reviewed, and returns one short report. Use when work touches 2+ areas or more than 3 code files; use builders directly for less.
 model: sonnet
 ---
 

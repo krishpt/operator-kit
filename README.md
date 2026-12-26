@@ -40,7 +40,7 @@ your idea, typed in any new chat       (no command, no questions asked)
   6. /autopilot starts now; relay.sh keeps it going after the session ends
 /autopilot   (never asks; loops until done or the kill line)
   spec milestone -> PLAN.md tasks (Touches / Depends / Check)
-  -> big milestones: one `area-lead` per area, each running its own builders and a reviewer
+  -> 2+ parts or more than 3 code files: one `area-lead` per part, each running its own builders and a reviewer
   -> smaller ones: parallel waves of `builder` agents (worktrees) -> `reviewer` on every diff
   -> milestone gate: tests, CI, real-app check, product check as each user type, `security-reviewer`, `exec-chef` product review
   -> commit, push, tag, docs/MILESTONES.md -> next milestone
@@ -59,12 +59,16 @@ Claude decides everything. A short list of **hard stops** (spending money, conta
 | `skills/autopilot` | Roadmap -> milestones built by parallel subagents, reviewed and gated; resumes from files |
 | `skills/operator-loop` | The evidence loop: BET template, fresh-eyes review, one-move decisions |
 | `skills/model-router` | Cheapest model + effort that does the job ("kitchen brigade": opus at high effort decides, opus architects and secures, sonnet builds, haiku preps; fable optional) |
-| `rules/operator-kit.md` | Loaded in every chat: turns a plain sentence into the right workflow |
+| `rules/operator-kit.md` | Loaded in every chat: turns a plain sentence into the right workflow, loops until the work passes, takes the look from a real site you pick, and holds new features until 3 real people have replied |
 | `agents/` | `scout` (haiku), `builder` (sonnet), `area-lead` (sonnet), `reviewer` (sonnet), `security-reviewer` (opus), `exec-chef` (opus, high effort). Model fixed in frontmatter, so routing happens by picking the agent |
 | `bin/scaffold.sh` | One-command project skeleton, private repo included |
 | `bin/relay.sh` | `start/stop/status <dir>`: unattended continuation via a LaunchAgent, allowlisted tools only (`templates/unattended-tools.txt`) |
 | `bin/session-start.sh` | SessionStart hook: every new chat opens with open tasks, parked items and git state |
 | `bin/check-done.sh` | Stop hook: Claude cannot end a turn while the project's `check.sh` fails (3 tries, then it tells you) |
+| `bin/delegate.sh` | PreToolUse hook: the main chat plans and hands off; it is stopped at a 4th code file per request (lets go after 3 refusals) |
+| `bin/check-ran.sh` | Stop hook: code that was changed but never run is sent back, at most 3 times |
+| `bin/chat-size.sh` | UserPromptSubmit hook: past about 120K tokens, reminds Claude to save state and start a new chat |
+| `bin/slop-check.sh` | Lists common signs of an AI-made page. A clean result does not mean the page is good |
 | `bin/ok-eval` | Rubric evals on your Claude plan (`claude -p`, no API key), hardened per `docs/eval-hardening.md` |
 | `templates/` | CLAUDE.md, BET, IDEA, ROADMAP, PLAN, DECISIONS, CI, operator profile |
 
@@ -76,7 +80,7 @@ Personal settings (name, projects folder, hard stops, hosting defaults) live in 
 git clone https://github.com/krishpt/operator-kit && cd operator-kit && bash install.sh
 ```
 
-Symlinks the skills and agents into `~/.claude`, so edits in the repo are live. Existing copies are moved to `~/.claude/backups/` first. Then edit `~/.claude/operator-profile.md` and type your idea in a new Claude Code chat.
+Symlinks the skills and agents into `~/.claude`, so edits in the repo are live. Existing copies are moved to `~/.claude/backups/` first. Three hooks are added to `~/.claude/settings.json` (the old file is backed up; your other settings are kept). Then edit `~/.claude/operator-profile.md` and type your idea in a new Claude Code chat.
 
 Tests: `bash tests/test.sh` (offline).
 

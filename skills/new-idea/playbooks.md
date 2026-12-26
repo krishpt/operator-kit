@@ -26,14 +26,15 @@ Every section: free-tier stack, skills to load (installed unless marked `find:`)
 
 ## Web app / SaaS
 - Stack: Next.js (App Router) + TypeScript + Tailwind, Supabase (auth, Postgres with RLS, storage), Vercel hobby, Resend free for email (`react-email` skill), Stripe TEST mode for billing. Vitest + Playwright.
-- Skills: `ui-ux-pro-max` (design system -> DESIGN.md) before the first screen; `impeccable` + `taste-skill` polish/detect at each UI milestone; `playwright-cli` for e2e; `claude-api` if it calls Claude.
+- Look: the owner picks 1 of 3 real sites this audience trusts -> DESIGN.md names it with its screenshot, before the first screen. `bin/slop-check.sh` at each UI milestone.
+- Skills: at most one design skill, for details only; `playwright-cli` for e2e; `claude-api` if it calls Claude.
 - Milestones (portfolio): M1 the core user journey end to end on fake data; M2 real data, plus auth + RLS only if the core journey cannot work without a saved account (else skip auth and every later step that needs it); M3 design system pass + responsive + a11y; M4 email + billing (test mode) + settings; M5 deploy + monitoring (Vercel analytics, error boundary logs) + seed/demo account; M6 data lifecycle (export, delete account), docs, landing page.
 - Verify: `next build && next start` + Playwright journey per milestone; screenshots reviewed by you, not just exit codes.
 - Traps: local e2e with a real `.env.local` writes to the LIVE database (tag test traffic and exclude it from every count); caps and limits belong in a row trigger, not an RLS count; throttle per person, never globally; `next dev` behaves differently from prod here; self-editable fields that grant privileges; RLS off by default on new tables.
 
 ## Startup / business idea (the product may be a service, not code)
 - First: competitor check + demand evidence (new-idea step 2). The software follows the matching playbook; this section adds the business layer.
-- Skills: the `Product Manager`, `Discovery Coach`, `Financial Analyst`, `Legal Compliance Checker` and `Content Creator` agents if installed; `taste-skill` for the landing page; `humanizer` on all copy.
+- Skills: the `Product Manager`, `Discovery Coach`, `Financial Analyst`, `Legal Compliance Checker` and `Content Creator` agents if installed; `humanizer` on all copy.
 - Milestones: M1 landing page with a waitlist/LOI form + pricing hypothesis + unit economics sheet (`anthropic-skills:xlsx`); M2 prospect list + outreach drafts (sending = hard stop, park in NEEDS-YOU.md); M3+ the product per its playbook; final: pitch one-pager + deck (`anthropic-skills:pptx`).
 - Verify: BET.md metric with a sample size; LOIs/sign-ups are saved dated artifacts, never "they said sure".
 - Traps: commercial email rules apply only to commercial messages; never fake testimonials, stats or logos; legal pages are drafts until the owner signs off (hard stop).
